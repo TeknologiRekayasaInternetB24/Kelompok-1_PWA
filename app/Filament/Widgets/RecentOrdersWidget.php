@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Auth;
 class RecentOrdersWidget extends BaseWidget
 {
     protected static ?int $sort = 6;
+
+    protected static bool $isLazy = false;
     protected int | string | array $columnSpan = 'full';
 
     public static function canView(): bool

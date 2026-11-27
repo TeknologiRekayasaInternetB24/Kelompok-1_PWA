@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Enums\KtpStatus;
 use App\Enums\OrderStatus;
+use App\Models\IdentityDocument;
 use App\Models\Order;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,6 @@ class CashierQueueWidget extends Widget
 
     protected static ?int $sort = 1;
 
-    // Langsung tampil: ini hal pertama yang dicari kasir.
     protected static bool $isLazy = false;
 
     protected int|string|array $columnSpan = 'full';
@@ -30,50 +30,81 @@ class CashierQueueWidget extends Widget
 
     protected function getViewData(): array
     {
-        $today = today()->toDateString();
-
-        $pendingPayment = Order::where('status', OrderStatus::MenungguVerifikasi->value)->count();
-        $pendingKtp = Order::whereRelation('identityDocument', 'status', KtpStatus::MenungguCek->value)->count();
-        $ready = Order::whereIn('status', [OrderStatus::Dibooking->value, OrderStatus::Dibayar->value])->count();
-        $pickupToday = Order::where('status', OrderStatus::Dibooking->value)->whereDate('start_date', $today)->count();
-        $onRent = Order::where('status', OrderStatus::SedangDisewa->value);
-        $dueBy = (clone $onRent)->whereDate('end_date', '<=', $today)->count();
-        $overdue = (clone $onRent)->whereDate('end_date', '<', $today)->count();
-
+        $c = $this->counts();
         $orders = fn (array $filters) => route('filament.admin.resources.orders.index', ['tableFilters' => $filters]);
 
         return [
             'updatedAt' => now()->format('H.i'),
             'items' => [
                 [
-                    'count' => $pendingPayment,
+                    'tone' => 'warning',
+                    'icon' => 'heroicon-o-banknotes',
+                    'count' => $c['pending_payment'],
                     'label' => 'Cek pembayaran',
-                    'hint' => $pendingPayment ? 'Bukti transfer menunggu diverifikasi' : 'Semua pembayaran sudah dicek',
-                    'alert' => $pendingPayment > 0,
+                    'hint' => $c['pending_payment'] ? 'Bukti transfer menunggu diverifikasi' : 'Semua pembayaran sudah dicek',
+                    'alert' => $c['pending_payment'] > 0,
                     'url' => $orders(['status' => ['value' => OrderStatus::MenungguVerifikasi->value]]),
                 ],
                 [
-                    'count' => $pendingKtp,
+                    'tone' => 'info',
+                    'icon' => 'heroicon-o-identification',
+                    'count' => $c['pending_ktp'],
                     'label' => 'Cek KTP',
-                    'hint' => $pendingKtp ? 'Wajib terverifikasi sebelum serah terima' : 'Semua KTP sudah dicek',
-                    'alert' => $pendingKtp > 0,
+                    'hint' => $c['pending_ktp'] ? 'Wajib terverifikasi sebelum serah terima' : 'Semua KTP sudah dicek',
+                    'alert' => $c['pending_ktp'] > 0,
                     'url' => $orders(['ktp_menunggu' => ['isActive' => true]]),
                 ],
                 [
-                    'count' => $ready,
+                    'tone' => 'primary',
+                    'icon' => 'heroicon-o-arrow-up-tray',
+                    'count' => $c['ready'],
                     'label' => 'Siap diambil',
-                    'hint' => $pickupToday ? "{$pickupToday} dijadwalkan ambil hari ini" : 'Tidak ada jadwal ambil hari ini',
+                    'hint' => $c['pickup_today'] ? "{$c['pickup_today']} dijadwalkan ambil hari ini" : 'Tidak ada jadwal ambil hari ini',
                     'alert' => false,
                     'url' => $orders(['siap_diambil' => ['isActive' => true]]),
                 ],
                 [
-                    'count' => $dueBy,
+                    'tone' => 'danger',
+                    'icon' => 'heroicon-o-arrow-down-tray',
+                    'count' => $c['due_by'],
                     'label' => 'Harus kembali',
-                    'hint' => $overdue ? "{$overdue} sudah lewat tanggal kembali" : 'Jatuh tempo hari ini',
-                    'alert' => $overdue > 0,
+                    'hint' => $c['overdue'] ? "{$c['overdue']} sudah lewat tanggal kembali" : 'Jatuh tempo hari ini',
+                    'alert' => $c['overdue'] > 0,
                     'url' => $orders(['harus_kembali' => ['isActive' => true]]),
                 ],
             ],
         ];
+    }
+
+    /**
+     * Semua angka antrean dalam satu query (dulu enam). Widget ini di-poll tiap menit,
+     * jadi query-nya dijaga sekecil mungkin. DATE() dipakai karena kolom tanggal bisa
+     * tersimpan dengan jam (SQLite).
+     *
+     * @return array{pending_payment:int, pending_ktp:int, ready:int, pickup_today:int, due_by:int, overdue:int}
+     */
+    private function counts(): array
+    {
+        $today = today()->toDateString();
+        $ktpTable = (new IdentityDocument)->getTable();
+
+        $row = Order::query()->toBase()->selectRaw(
+            'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS pending_payment,
+             SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) AS ready,
+             SUM(CASE WHEN status = ? AND DATE(start_date) = ? THEN 1 ELSE 0 END) AS pickup_today,
+             SUM(CASE WHEN status = ? AND DATE(end_date) <= ? THEN 1 ELSE 0 END) AS due_by,
+             SUM(CASE WHEN status = ? AND DATE(end_date) < ? THEN 1 ELSE 0 END) AS overdue,
+             (SELECT COUNT(*) FROM '.$ktpTable.' WHERE status = ?) AS pending_ktp',
+            [
+                OrderStatus::MenungguVerifikasi->value,
+                OrderStatus::Dibooking->value, OrderStatus::Dibayar->value,
+                OrderStatus::Dibooking->value, $today,
+                OrderStatus::SedangDisewa->value, $today,
+                OrderStatus::SedangDisewa->value, $today,
+                KtpStatus::MenungguCek->value,
+            ],
+        )->first();
+
+        return array_map('intval', (array) $row);
     }
 }

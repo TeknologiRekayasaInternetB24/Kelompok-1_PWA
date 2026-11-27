@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 class VisitorOriginWidget extends BaseWidget
 {
     protected static ?int $sort = 7;
+
+    protected static bool $isLazy = false;
     protected int | string | array $columnSpan = 'full';
 
     public static function canView(): bool

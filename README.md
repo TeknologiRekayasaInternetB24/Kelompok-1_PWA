@@ -48,6 +48,14 @@ php artisan schedule:work   # terminal terpisah: menandai pesanan kedaluwarsa se
 npm run dev                 # opsional, saat mengubah CSS/JS
 ```
 
+**Panel terasa lambat di lokal?** Aktifkan OPcache di `php.ini` (XAMPP: `C:\xampp\php\php.ini`), lalu jalankan ulang `php artisan serve`:
+
+```ini
+zend_extension=opcache
+opcache.enable=1
+opcache.enable_cli=1
+```
+
 Login panel dengan `owner@adzracamping.com` atau `admin@adzracamping.com` dan password dari `SEED_DEFAULT_PASSWORD`. Ganti password setelah login pertama.
 
 ## Test

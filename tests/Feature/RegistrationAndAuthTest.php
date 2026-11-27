@@ -13,6 +13,37 @@ class RegistrationAndAuthTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
+    /** Staf yang login setelah dilempar dari /cart tetap masuk ke panel, bukan keranjang. */
+    public function test_staff_login_goes_to_panel_even_when_cart_was_intended(): void
+    {
+        $this->get(route('cart'))->assertRedirect(route('login'));
+
+        $this->post(route('login.post'), [
+            'email' => 'admin@adzracamping.com',
+            'password' => config('app.seed_password'),
+        ])->assertRedirect('/admin');
+    }
+
+    public function test_staff_login_keeps_intended_internal_page(): void
+    {
+        $this->get('/internal/files/proof/999')->assertRedirect(route('login'));
+
+        $this->post(route('login.post'), [
+            'email' => 'owner@adzracamping.com',
+            'password' => config('app.seed_password'),
+        ])->assertRedirect(url('/internal/files/proof/999'));
+    }
+
+    public function test_customer_login_still_returns_to_cart(): void
+    {
+        $customer = User::factory()->create(['password' => 'Rahasia-123!'])->assignRole('pelanggan');
+
+        $this->get(route('cart'))->assertRedirect(route('login'));
+
+        $this->post(route('login.post'), ['email' => $customer->email, 'password' => 'Rahasia-123!'])
+            ->assertRedirect(route('cart'));
+    }
+
     public function test_registration_validates_strict_rules(): void
     {
         $randomSuffix = rand(1000, 9999);

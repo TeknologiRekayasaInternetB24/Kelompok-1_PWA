@@ -97,7 +97,7 @@ class TodayScheduleWidget extends BaseWidget
         $late = (int) $order->end_date->diffInDays($today);
 
         return $late > 0
-            ? ['label' => "Terlambat {$late} hari", 'color' => 'warning', 'icon' => 'heroicon-m-exclamation-circle']
-            : ['label' => 'Kembali hari ini', 'color' => 'gray', 'icon' => 'heroicon-m-arrow-down-tray'];
+            ? ['label' => "Terlambat {$late} hari", 'color' => 'danger', 'icon' => 'heroicon-m-exclamation-triangle']
+            : ['label' => 'Kembali hari ini', 'color' => 'primary', 'icon' => 'heroicon-m-arrow-down-tray'];
     }
 }

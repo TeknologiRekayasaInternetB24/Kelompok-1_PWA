@@ -90,7 +90,7 @@ class ItemResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'rental' => 'success',
-                        'sale' => 'warning',
+                        'sale' => 'info', // kuning khusus status "menunggu", bukan jenis barang
                         default => 'gray',
                     })
                     ->formatStateUsing(fn ($state) => $state === 'rental' ? 'Sewa' : 'Jual')

@@ -36,23 +36,23 @@ class AdminPanelProvider extends PanelProvider
     ];
 
     /**
-     * Netral = skala yang sama dengan cream di ujung terang, supaya latar
-     * (gray-50 = #F7F4EA), kartu gelap (gray-900 = #12261A), dan latar gelap
-     * (gray-950 = #0A140E) persis token brief. Penyesuaian kontras per mode
-     * ada di resources/css/filament/admin/theme.css.
+     * Netral abu-abu dengan sedikit rona hijau (bukan skala hijau penuh), supaya
+     * teks, garis, dan permukaan tidak ikut berwarna dan hijau Adzra tetap
+     * menonjol sebagai aksen. Ujung terang = cream brief (#F7F4EA) untuk latar.
+     * Kontras: 500 = 5,7:1 di putih (teks kecil), 400 = 3,5:1 (ikon).
      */
     private const NEUTRAL = [
         50 => '#F7F4EA',
-        100 => '#E3EFE7',
-        200 => '#C2DDCD',
-        300 => '#93C4A8',
-        400 => '#62A67F',
-        500 => '#3E8A5E',
-        600 => '#2F6B49',
-        700 => '#255238',
-        800 => '#1B3D29',
-        900 => '#12261A',
-        950 => '#0A140E',
+        100 => '#EEEFEA',
+        200 => '#E1E4DF',
+        300 => '#C9CEC8',
+        400 => '#828B85',
+        500 => '#606963',
+        600 => '#525A55',
+        700 => '#3D4540',
+        800 => '#262D29',
+        900 => '#18201B',
+        950 => '#0E1411',
     ];
 
     public function panel(Panel $panel): Panel
@@ -65,12 +65,12 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Adzra Camping')
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/admin/theme.css')
-            // Warna dari adzra-ui-ux-brief.md. Hijau 143° untuk semua peran UI;
-            // amber & merah hanya untuk status (pengecualian brief §2.5).
+            // Hijau Adzra = merek & aksi utama. Status punya warna sendiri, selalu
+            // dengan ikon + teks: kuning menunggu, biru info/terjadwal, merah masalah.
             ->colors([
                 'primary' => self::GREEN,
                 'success' => self::GREEN,
-                'info' => self::GREEN,
+                'info' => Color::Sky,
                 'gray' => self::NEUTRAL,
                 'warning' => Color::Amber,
                 'danger' => Color::Red,

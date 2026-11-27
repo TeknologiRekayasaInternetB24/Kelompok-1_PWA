@@ -6,16 +6,16 @@ Halaman pertama setelah login ke `/admin`. Isinya berbeda untuk admin dan owner.
 
 ### Antrean kasir
 
-Strip hijau gelap di paling atas, dengan empat angka. Setiap angka bisa diklik dan langsung membuka daftar pesanan yang sudah difilter.
+Empat kartu di paling atas. Setiap kartu bisa diklik dan langsung membuka daftar pesanan yang sudah difilter. Kartu yang angkanya 0 tampil pudar; kartu yang ada pekerjaannya diberi garis warna di atas dan ikon berwarna.
 
-| Angka | Isinya | Tindakan |
-|---|---|---|
-| **Cek pembayaran** | Pesanan Menunggu Verifikasi | Verifikasi Bayar |
-| **Cek KTP** | KTP sudah diunggah, belum dicek | Cek KTP |
-| **Siap diambil** | Sewa Dibooking + beli Dibayar | Serah Terima / Barang Diambil |
-| **Harus kembali** | Sedang Disewa, batas kembali hari ini atau sudah lewat | Proses Kembali |
+| Kartu | Warna | Isinya | Tindakan |
+|---|---|---|---|
+| **Cek pembayaran** | Kuning | Pesanan Menunggu Verifikasi | Verifikasi Bayar |
+| **Cek KTP** | Biru | KTP sudah diunggah, belum dicek | Cek KTP |
+| **Siap diambil** | Hijau | Sewa Dibooking + beli Dibayar | Serah Terima / Barang Diambil |
+| **Harus kembali** | Merah | Sedang Disewa, batas kembali hari ini atau sudah lewat | Proses Kembali |
 
-Angkanya diperbarui otomatis setiap 60 detik.
+Angkanya diperbarui otomatis setiap 60 detik. Keempat angka diambil dengan satu query.
 
 ### Jadwal hari ini
 
@@ -29,7 +29,7 @@ Daftar pesanan yang paling baru masuk.
 
 | Bagian | Isi |
 |---|---|
-| **Keuangan bulan ini** | Pemasukan, pengeluaran, dan laba bersih dari tanggal 1 sampai hari ini, dibandingkan dengan periode yang sama bulan lalu |
+| **Keuangan bulan ini** | Pemasukan, pengeluaran, dan laba bersih dari tanggal 1 sampai hari ini, dibandingkan dengan periode yang sama bulan lalu. Grafik kecil di setiap kartu menunjukkan akumulasi per hari sejak tanggal 1. |
 | **Pemasukan & pesanan, 7 hari terakhir** | Grafik harian |
 | **Pengunjung unik, 7 hari terakhir** | Grafik dari statistik kunjungan website |
 | **Kunjungan terbaru** | Halaman yang dibuka, asal pengunjung, dan jenis perangkat |
@@ -38,8 +38,11 @@ Daftar pesanan yang paling baru masuk.
 
 ## Tampilan
 
-- Warna mengikuti `adzra-ui-ux-brief.md`: hijau hutan dan krem.
+- **Hijau Adzra** dipakai untuk sidebar, tombol utama, dan grafik pemasukan.
+- **Teks, garis, dan latar** memakai abu-abu netral, supaya angka dan status menonjol.
+- **Warna status:** kuning = menunggu tindakan, biru = info/terjadwal, hijau = berjalan/lunas, merah = terlambat/ditolak, abu-abu = selesai/berakhir.
 - Status tidak hanya dibedakan dengan warna: setiap status punya ikon dan teks, supaya tetap terbaca oleh pengguna buta warna.
+- Semua widget dimuat dalam satu request (tidak lazy), jadi dasbor tampil utuh sekaligus.
 - Bisa mode gelap (ikon di pojok kanan atas).
 - Sidebar bisa dilipat di desktop.
 

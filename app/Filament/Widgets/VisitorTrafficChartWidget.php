@@ -12,6 +12,12 @@ class VisitorTrafficChartWidget extends ChartWidget
     protected static ?string $heading = 'Pengunjung unik, 7 hari terakhir';
     protected static ?int $sort = 5;
 
+    protected static bool $isLazy = false;
+
+    protected int|string|array $columnSpan = ['md' => 2, 'xl' => 1];
+
+    protected static ?string $maxHeight = '280px';
+
     public static function canView(): bool
     {
         return Auth::check() && Auth::user()->hasRole('owner');
@@ -33,11 +39,12 @@ class VisitorTrafficChartWidget extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Pengunjung Unik Harian',
+                    'label' => 'Pengunjung unik',
                     'data' => $traffic,
-                    'borderColor' => '#3E8A5E',
-                    'backgroundColor' => 'rgba(62, 138, 94, 0.15)',
-                    'pointBackgroundColor' => '#3E8A5E',
+                    'borderColor' => '#0EA5E9',
+                    'backgroundColor' => 'rgba(14, 165, 233, 0.12)',
+                    'pointBackgroundColor' => '#0EA5E9',
+                    'borderWidth' => 2,
                     'tension' => 0.3,
                     'fill' => true,
                 ],

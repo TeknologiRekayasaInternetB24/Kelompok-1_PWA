@@ -13,6 +13,12 @@ class OrdersRevenueChartWidget extends ChartWidget
     protected static ?string $heading = 'Pemasukan & pesanan, 7 hari terakhir';
     protected static ?int $sort = 4;
 
+    protected static bool $isLazy = false;
+
+    protected int|string|array $columnSpan = ['md' => 2, 'xl' => 2];
+
+    protected static ?string $maxHeight = '280px';
+
     public static function canView(): bool
     {
         return Auth::check() && Auth::user()->hasRole('owner');
@@ -39,21 +45,25 @@ class OrdersRevenueChartWidget extends ChartWidget
                 [
                     'label' => 'Pemasukan (DP + lunas)',
                     'data' => $revenueData,
-                    // Warna chart tidak bisa membaca CSS var; dipilih langkah yang
-                    // terbaca di mode terang & gelap (brief §2.1).
+                    // Chart.js tidak membaca CSS var; warna dipilih yang terbaca di
+                    // mode terang & gelap. Hijau = uang (merek), biru = jumlah pesanan.
                     'borderColor' => '#3E8A5E',
-                    'backgroundColor' => 'rgba(62, 138, 94, 0.15)',
+                    'backgroundColor' => 'rgba(62, 138, 94, 0.12)',
                     'pointBackgroundColor' => '#3E8A5E',
+                    'borderWidth' => 2,
                     'fill' => true,
                     'tension' => 0.3,
                     'yAxisID' => 'y',
+                    'order' => 1,
                 ],
                 [
                     'label' => 'Pesanan masuk',
                     'data' => $bookingData,
-                    'borderColor' => '#93C4A8',
-                    'backgroundColor' => 'rgba(147, 196, 168, 0.6)',
+                    'borderColor' => '#0EA5E9',
+                    'backgroundColor' => 'rgba(14, 165, 233, 0.35)',
                     'borderRadius' => 4,
+                    'maxBarThickness' => 28,
+                    'order' => 2,
                     'type' => 'bar',
                     'yAxisID' => 'y1',
                 ],

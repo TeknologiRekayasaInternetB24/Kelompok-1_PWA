@@ -44,9 +44,16 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $this->cart->restoreFor($request->user());
 
-        return $request->user()->hasAnyRole(['owner', 'admin'])
-            ? redirect()->intended('/admin')
-            : redirect()->intended(route('home'));
+        if (! $request->user()->hasAnyRole(['owner', 'admin'])) {
+            return redirect()->intended(route('home'));
+        }
+
+        // Staf selalu ke panel. Tujuan sebelum login (mis. /cart dari ikon keranjang)
+        // hanya dipakai kalau memang halaman panel atau file internal.
+        $intended = (string) $request->session()->pull('url.intended');
+        $path = '/'.ltrim((string) parse_url($intended, PHP_URL_PATH), '/');
+
+        return redirect()->to(Str::startsWith($path, ['/admin', '/internal/']) ? $intended : '/admin');
     }
 
     public function destroy(Request $request): RedirectResponse
