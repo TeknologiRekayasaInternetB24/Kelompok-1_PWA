@@ -1,0 +1,274 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Mode terang (default) */
+    --bg: #F7F4EA;
+    --surface: #FFFFFF;
+    --surface-muted: #E3EFE7;
+    --border: #C2DDCD;
+
+    --text: #12261A;
+    --text-muted: #2F6B49;
+
+    --primary: #255238;
+    --primary-hover: #1B3D29;
+    --on-primary: #F7F4EA;
+
+    --secondary: #3E8A5E;
+    --tertiary: #C2DDCD;
+
+    --focus-ring: #3E8A5E;
+
+    --status-success: #2E7D32;
+    --status-success-bg: #E8F5E9;
+    --status-warning: #B26A00;
+    --status-warning-bg: #FFF8E1;
+    --status-danger: #C62828;
+    --status-danger-bg: #FFEBEE;
+  }
+
+  /* Mode gelap */
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]):where([data-system-dark="true"]) {
+    --bg: #0A140E;
+    --surface: #12261A;
+    --surface-muted: #1B3D29;
+    --border: #255238;
+
+    --text: #F7F4EA;
+    --text-muted: #93C4A8;
+
+    --primary: #62A67F;
+    --primary-hover: #93C4A8;
+    --on-primary: #0A140E;
+
+    --secondary: #93C4A8;
+    --tertiary: #255238;
+
+    --focus-ring: #93C4A8;
+
+    --status-success: #81C784;
+    --status-success-bg: #1B3D29;
+    --status-warning: #FFD54F;
+    --status-warning-bg: #3E2723;
+    --status-danger: #E57373;
+    --status-danger-bg: #4A1414;
+  }
+
+  /* CROSS-DOCUMENT VIEW TRANSITIONS (Chrome Modern Web Guidance 1.0) */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+
+    ::view-transition-old(root) {
+      animation: 0.28s cubic-bezier(0.4, 0, 0.2, 1) both modernPageFadeOut;
+    }
+
+    ::view-transition-new(root) {
+      animation: 0.38s cubic-bezier(0.16, 1, 0.3, 1) both modernPageFadeIn;
+    }
+  }
+
+  @keyframes modernPageFadeOut {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.99);
+    }
+  }
+
+  @keyframes modernPageFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    background-image: radial-gradient(rgba(37, 82, 56, 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  :root[data-theme="dark"] body {
+    background-image: radial-gradient(rgba(98, 166, 127, 0.05) 1px, transparent 1px);
+  }
+}
+
+/* 3D TENT PITCHING ANIMATION KEYFRAMES (Animasi Mendirikan Tenda 3D Mini) */
+@keyframes tentPitch {
+  0% {
+    transform: scaleY(0.1) scaleX(0.7) translateY(24px) rotateX(45deg);
+    opacity: 0.3;
+  }
+  35% {
+    transform: scaleY(0.6) scaleX(0.9) translateY(8px) rotateX(20deg);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scaleY(1.08) scaleX(1.02) translateY(-2px) rotateX(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1) scaleX(1) translateY(0) rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ropeTension {
+  0% {
+    stroke-dashoffset: 60;
+    opacity: 0.2;
+  }
+  60% {
+    stroke-dashoffset: 20;
+    opacity: 0.6;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes pegKnock {
+  0% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.anim-tent-pitch {
+  transform-origin: bottom center;
+  animation: tentPitch 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+.anim-tent-rope {
+  stroke-dasharray: 60;
+  animation: ropeTension 1.4s ease-in-out infinite alternate;
+}
+
+.anim-tent-peg {
+  animation: pegKnock 1.4s ease-out infinite alternate;
+}
+
+/* Skeleton Shimmer Wave Animation */
+@keyframes shimmerWave {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-muted);
+}
+.skeleton-shimmer::after {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.4) 30%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0)
+  );
+  animation: shimmerWave 1.6s infinite;
+  content: '';
+}
+
+:root[data-theme="dark"] .skeleton-shimmer::after {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.08) 30%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0)
+  );
+}
+
+/* Scroll Entry Fade-In-Up Keyframes */
+@keyframes fadeInUpScroll {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bg-app-bg { background-color: var(--bg); }
+.bg-app-surface { background-color: var(--surface); }
+.bg-app-muted { background-color: var(--surface-muted); }
+.text-app-main { color: var(--text); }
+.text-app-muted { color: var(--text-muted); }
+.border-app { border-color: var(--border); }
+
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  transition: all 0.15s ease-in-out;
+}
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+.btn-primary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.btn-secondary {
+  background-color: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  transition: all 0.15s ease-in-out;
+}
+.btn-secondary:hover {
+  background-color: var(--tertiary);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--text);
+  transition: all 0.15s ease-in-out;
+}
+.btn-ghost:hover {
+  background-color: var(--surface-muted);
+}

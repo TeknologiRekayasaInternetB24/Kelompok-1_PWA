@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Support\RentalPeriod;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class Order extends Model
+{
+    protected $fillable = [
+        'order_no',
+        'type',
+        'source',
+        'user_id',
+        'created_by',
+        'start_date',
+        'end_date',
+        'status',
+        'status_note',
+        'subtotal',
+        'dp_amount',
+        'promo_code_id',
+        'discount_amount',
+        'total',
+        'terms_accepted_at',
+        'expires_at',
+    ];
+
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'subtotal' => 'decimal:2',
+        'dp_amount' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'total' => 'decimal:2',
+        'terms_accepted_at' => 'datetime',
+        'expires_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            if (empty($order->order_no)) {
+                $prefix = $order->type === 'sale' ? 'ADZ-SL-' : 'ADZ-RT-';
+                do {
+                    $orderNo = $prefix.strtoupper(Str::random(8));
+                } while (static::where('order_no', $orderNo)->exists());
+                $order->order_no = $orderNo;
+            }
+        });
+    }
+
+    public function promoCode(): BelongsTo
+    {
+        return $this->belongsTo(PromoCode::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function rentalReturn()
+    {
+        return $this->hasOne(RentalReturn::class, 'order_id');
+    }
+
+    public function identityDocument()
+    {
+        return $this->hasOne(IdentityDocument::class, 'order_id');
+    }
+
+    public function getDurationDaysAttribute(): int
+    {
+        if ($this->type !== 'rental' || ! $this->start_date || ! $this->end_date) {
+            return 1;
+        }
+
+        return RentalPeriod::daysBetween($this->start_date->toDateString(), $this->end_date->toDateString());
+    }
+
+    /** Total pembayaran terverifikasi untuk order (tanpa denda). Memakai relasi yang sudah dimuat bila ada. */
+    public function getTotalPaidAttribute(): float
+    {
+        $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
+
+        return (float) $payments
+            ->whereIn('status', PaymentStatus::counted())
+            ->where('kind', '!=', 'denda')
+            ->sum('amount');
+    }
+
+    public function getRemainingPaymentAttribute(): float
+    {
+        $paid = $this->total_paid;
+
+        return max(0, (float) $this->total - $paid);
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return OrderStatus::tryFrom((string) $this->status)?->label() ?? ucfirst((string) $this->status);
+    }
+}

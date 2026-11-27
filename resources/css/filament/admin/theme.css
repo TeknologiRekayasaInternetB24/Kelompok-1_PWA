@@ -1,0 +1,54 @@
+@import url('https://fonts.bunny.net/css?family=barlow-condensed:600,700&display=swap');
+@import '/vendor/filament/filament/resources/css/theme.css';
+
+@config 'tailwind.config.js';
+
+/*
+ * Tema panel admin Adzra — mengikuti adzra-ui-ux-brief.md.
+ *
+ * Skala warna dasar didaftarkan di AdminPanelProvider (primary/gray/info/success
+ * = skala hijau 143°). File ini hanya menggeser langkah warna per mode, karena
+ * brief melarang mode gelap yang sekadar dibalik:
+ *   - terang: teks sekunder & ikon turun satu langkah supaya lolos kontras AA;
+ *   - gelap : warna primer naik satu langkah, teks tombol pakai --on-primary.
+ *
+ * Pengecualian status (brief §2.5): warning = amber, danger = merah. Hanya
+ * untuk status (perlu tindakan / ditolak / terlambat), selalu dengan ikon + teks.
+ */
+
+/* Mode terang: gray-400/500 dipakai Filament untuk ikon & deskripsi kecil. */
+:root:not(.dark) {
+    --gray-400: 62, 138, 94;   /* #3E8A5E — ikon, 4.2:1 di putih */
+    --gray-500: 47, 107, 73;   /* #2F6B49 — teks kecil, 6.3:1 di putih */
+}
+
+/* Mode gelap: primer naik ke langkah lebih terang (brief §2.2). */
+.dark {
+    --primary-400: 147, 196, 168; /* #93C4A8 — link & teks aktif */
+    --primary-500: 98, 166, 127;  /* #62A67F — tombol utama */
+    --success-400: 147, 196, 168;
+    --success-500: 98, 166, 127;
+    --info-400: 147, 196, 168;
+    --info-500: 98, 166, 127;
+}
+
+/* Teks di atas tombol hijau terang (mode gelap) memakai --on-primary #0A140E. */
+.dark .fi-btn:is(.fi-color-primary, .fi-color-success, .fi-color-info):not(.fi-btn-outlined),
+.dark .fi-btn:is(.fi-color-primary, .fi-color-success, .fi-color-info):not(.fi-btn-outlined) .fi-btn-icon {
+    color: rgb(var(--gray-950));
+}
+
+/* Angka di kartu statistik: tabular supaya nominal rupiah sejajar. */
+.fi-wi-stats-overview-stat-value,
+.fi-ta-text-item-label {
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-wi-stats-overview-stat-value {
+    @apply font-display text-4xl font-semibold tracking-normal;
+}
+
+/*
+ * Reduced motion: tidak ada override global. Animasi baru di panel ini hanya
+ * transisi warna (hover antrean kasir), yang aman untuk prefers-reduced-motion.
+ */
