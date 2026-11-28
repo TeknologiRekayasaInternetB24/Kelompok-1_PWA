@@ -42,7 +42,9 @@ class FrontendLayoutTest extends TestCase
             ->assertOk()
             ->assertSee('hero-campfire-glow', false)
             ->assertSee(HeroDefaults::IMAGE)
-            ->assertSee('aria-roledescription="carousel"', false);
+            ->assertSee('aria-roledescription="carousel"', false)
+            ->assertSee('@touchstart.passive', false)
+            ->assertDontSee('Jeda geser otomatis');
     }
 
     public function test_owner_can_save_social_links_but_only_https(): void

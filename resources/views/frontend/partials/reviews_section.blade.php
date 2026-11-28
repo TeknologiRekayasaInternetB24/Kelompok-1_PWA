@@ -14,8 +14,10 @@
         ];
     @endphp
 
-    {{-- Carousel bergeser sendiri tiap 5 detik. Berhenti saat kursor/fokus ada di carousel,
-         saat tab tidak terlihat, dan tidak berjalan untuk pengguna "kurangi animasi". --}}
+    {{-- Carousel bergeser sendiri tiap 5 detik, tanpa tombol play/pause.
+         Berhenti sementara saat kursor/fokus/jari ada di carousel dan saat tab tidak terlihat;
+         tidak bergeser sendiri untuk pengguna "kurangi animasi".
+         Di HP bisa digeser (swipe) kiri-kanan; kartu mengikuti jari. --}}
     <section class="space-y-8 reveal-on-scroll" aria-roledescription="carousel" aria-label="Ulasan pelanggan di Google Maps" x-data="{
         currentSlide: 0,
         totalCards: {{ count($reviews) }},
@@ -23,6 +25,41 @@
         playing: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         hovering: false,
         timer: null,
+        touchX: null,
+        touchY: null,
+        dragX: 0,
+        axis: null,
+        get trackStyle() {
+            return 'transform: translateX(calc(-' + this.currentSlide + ' * (100% + 1.5rem) / ' + this.perPage + ' + ' + this.dragX + 'px))'
+                + (this.touchX !== null ? '; transition: none' : '');
+        },
+        touchStart(e) {
+            this.touchX = e.touches[0].clientX;
+            this.touchY = e.touches[0].clientY;
+            this.dragX = 0;
+            this.axis = null;
+            this.hovering = true;
+        },
+        touchMove(e) {
+            if (this.touchX === null) return;
+            const dx = e.touches[0].clientX - this.touchX;
+            const dy = e.touches[0].clientY - this.touchY;
+            this.axis ??= Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+            if (this.axis === 'x') this.dragX = dx;
+        },
+        touchEnd() {
+            if (this.axis === 'x' && Math.abs(this.dragX) > 50) {
+                this.dragX < 0 ? this.next() : this.prev();
+            }
+            this.touchX = null;
+            this.dragX = 0;
+            this.hovering = false;
+            this.restart();
+        },
+        restart() {
+            clearInterval(this.timer);
+            this.timer = setInterval(() => this.tick(), 5000);
+        },
         get maxSlide() {
             return Math.max(0, this.totalCards - this.perPage);
         },
@@ -44,7 +81,7 @@
         },
         init() {
             this.measure();
-            this.timer = setInterval(() => this.tick(), 5000);
+            this.restart();
         },
         destroy() {
             clearInterval(this.timer);
@@ -79,14 +116,10 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                 </a>
                 <div class="flex items-center gap-1.5" x-show="canSlide">
-                    <button type="button" @click="playing = !playing" :aria-label="playing ? 'Jeda geser otomatis' : 'Putar geser otomatis'" :title="playing ? 'Jeda geser otomatis' : 'Putar geser otomatis'" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95">
-                        <svg x-show="playing" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
-                        <svg x-show="!playing" x-cloak class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                    </button>
-                    <button type="button" @click="prev()" aria-label="Ulasan sebelumnya" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Sebelumnya">
+                    <button type="button" @click="prev(); restart()" aria-label="Ulasan sebelumnya" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Sebelumnya">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
-                    <button type="button" @click="next()" aria-label="Ulasan berikutnya" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Berikutnya">
+                    <button type="button" @click="next(); restart()" aria-label="Ulasan berikutnya" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Berikutnya">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
@@ -94,10 +127,14 @@
         </div>
 
         <!-- Carousel Slider Track with Real Customer Photos & Direct Link Per Review -->
-        <div class="overflow-hidden relative">
+        <div class="overflow-hidden relative touch-pan-y select-none sm:select-auto"
+             @touchstart.passive="touchStart($event)"
+             @touchmove.passive="touchMove($event)"
+             @touchend="touchEnd()"
+             @touchcancel="touchEnd()">
             <div
                 class="flex transition-transform duration-500 ease-out gap-6 motion-reduce:transition-none"
-                :style="'transform: translateX(calc(-' + currentSlide + ' * (100% + 1.5rem) / ' + perPage + '))'"
+                :style="trackStyle"
                 :aria-live="playing ? 'off' : 'polite'"
             >
                 @foreach($reviews as $rev)

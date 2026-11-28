@@ -13,7 +13,7 @@ Branch yang diuji: `features/frontend-camping-vibe`. Branch ini berisi semua PR 
 | `php artisan test`: semua test otomatis | **68 lulus**, 0 gagal |
 | `PageCrawlTest` (baru): membuka setiap halaman sebagai tamu, pelanggan, admin, dan owner | Tidak ada halaman error (5xx) atau hilang (404) |
 | Browser Chrome di ukuran HP (390 px), 8 halaman publik | Tidak ada error JavaScript; tidak ada halaman yang melebar ke samping |
-| Uji langsung carousel ulasan di browser | Bergeser tiap 5 detik; tombol jeda bekerja; berhenti saat kursor di atasnya |
+| Uji langsung carousel ulasan di browser | Bergeser tiap 5 detik; berhenti saat kursor/jari di atasnya; swipe kiri/kanan di HP berfungsi (diuji dengan sentuhan asli) |
 | Uji langsung layar muat | Muncul saat pindah halaman, hilang setelah halaman siap |
 | Membaca `storage/logs/laravel.log` | Error lama (20 Nov) sudah tidak bisa terjadi di kode sekarang |
 
@@ -65,6 +65,28 @@ Ini terjadi pada layar muat versi lama:
 
 - Kasus di atas sekarang ditangani.
 - Ada pengaman: layar muat hilang sendiri paling lama setelah 8 detik.
+
+## Audit keamanan input (SQL injection & lainnya)
+
+Test baru `InputFuzzTest` mengirim input jahat ke setiap isian situs:
+
+- **Isian yang diuji:** filter katalog, cek pesanan, login, daftar, keranjang, kode promo, checkout, dan upload bukti bayar.
+- **Jenis input jahat:** SQL injection, XSS, array, teks 5.000 karakter, path `../../.env`, dan angka raksasa.
+- **Jumlah pengecekan:** lebih dari 1.900.
+
+| Jenis serangan | Hasil |
+|---|---|
+| SQL injection | **Aman.** Semua query memakai binding; tidak ada input yang disisipkan langsung ke SQL. Login dengan `' OR '1'='1` gagal, dan pencarian tidak membocorkan data. |
+| XSS (skrip di input) | **Aman.** Semua output Blade di-escape. Tidak ada payload yang tampil mentah. |
+| Membuka pesanan orang lain (IDOR) | **Aman.** Halaman pesanan, nota, dan upload KTP milik orang lain → 403. |
+| Mass assignment (daftar jadi admin) | **Aman.** Pendaftaran hanya menyimpan isian yang diizinkan; peran selalu pelanggan. |
+| Upload file berbahaya | **Aman.** PHP, PHP yang disamarkan sebagai `.jpg`, HTML, dan SVG ditolak, karena jenis file dicek dari isinya. File disimpan di folder privat. |
+| Link berbahaya di panel | **Aman.** `javascript:` dan `data:` ditolak di semua isian URL. |
+| CSRF | **Aman.** Semua form memakai token CSRF bawaan Laravel. |
+| **Input berbentuk array** (`?q[]=x`, `order_no[]=1`) | **Ditemukan & diperbaiki.** Sebelumnya katalog dan cek pesanan error 500, dan saat `APP_DEBUG` aktif menampilkan jejak kode. Sekarang dibersihkan oleh middleware `RejectArrayInput`. |
+| **Menebak ID file KTP/bukti bayar** | **Ditemukan & diperbaiki (risiko rendah).** Pelanggan dulu mendapat 404 untuk ID yang tidak ada dan 403 untuk ID yang ada, jadi bisa menebak jumlah file. Sekarang selalu 403. |
+
+**Untuk server produksi:** pastikan `APP_DEBUG=false` dan `APP_ENV=production`, supaya error apa pun tidak menampilkan isi kode.
 
 ## Catatan kecil (bukan bug, bisa jadi perbaikan berikutnya)
 

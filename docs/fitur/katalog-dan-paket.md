@@ -12,7 +12,7 @@ Isinya, dari atas:
    - Foto bawaan: dari dalam tenda menghadap hutan. Toko yang masih memakai foto bawaan lama (pegunungan) otomatis diganti oleh migrasi `2025_01_01_000090`. Foto pilihan owner tidak disentuh.
 2. **Banner promo** yang aktif, urut menurut "Urutan Tampil". Diatur di [Banner promo](konten-dan-pengaturan.md#banner-promo).
 3. **Barang populer:** 8 barang aktif.
-4. **Ulasan Google:** carousel yang **bergeser sendiri tiap 5 detik**. Berhenti saat kursor atau fokus keyboard ada di carousel, saat tab browser tidak terlihat, dan saat tombol jeda ditekan. Pengguna yang memilih "kurangi animasi" di perangkatnya melihat carousel diam. Ulasan dibaca dari `google_maps_reviews_scraped.json` di root proyek dan disimpan di cache selama 1 hari. Setelah file itu diganti, jalankan `php artisan cache:clear` supaya ulasan baru langsung tampil.
+4. **Ulasan Google:** carousel yang **bergeser sendiri tiap 5 detik**. Tidak ada tombol play/pause untuk pelanggan. Berhenti sementara saat kursor, fokus keyboard, atau jari ada di carousel, dan saat tab browser tidak terlihat. Di HP bisa di-swipe kiri/kanan (kartu mengikuti jari; geseran di bawah 50 px dan gulir vertikal diabaikan). Pengguna yang memilih "kurangi animasi" di perangkatnya melihat carousel diam. Ulasan dibaca dari `google_maps_reviews_scraped.json` di root proyek dan disimpan di cache selama 1 hari. Setelah file itu diganti, jalankan `php artisan cache:clear` supaya ulasan baru langsung tampil.
 
 ## Layar muat (semua halaman)
 

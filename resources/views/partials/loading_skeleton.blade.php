@@ -5,11 +5,12 @@
 --}}
 <div
     id="page-loading-skeleton"
-    class="is-booting fixed inset-0 z-[60] bg-[var(--bg)]/95 backdrop-blur-md flex flex-col items-center justify-center p-4 transition-opacity duration-300 opacity-0 pointer-events-none select-none"
+    class="is-booting fixed inset-0 z-[60] bg-[#07100B]/60 backdrop-blur-sm flex flex-col items-center justify-center p-4 transition-opacity duration-300 opacity-0 pointer-events-none select-none"
     role="status"
     aria-live="polite"
 >
-    <div class="max-w-xs w-full text-center space-y-5" id="loading-card">
+    {{-- Kartu solid di atas latar gelap: tetap kontras di mode terang maupun gelap --}}
+    <div class="w-full max-w-[17rem] text-center space-y-5 rounded-3xl border-2 border-[var(--border)] bg-white dark:bg-[#12261A] px-6 py-7 shadow-2xl shadow-black/40" id="loading-card">
 
         {{-- Tenda kecil yang sedang didirikan --}}
         <div class="relative w-36 h-32 mx-auto flex items-center justify-center" aria-hidden="true">

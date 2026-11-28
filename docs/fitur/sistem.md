@@ -57,6 +57,9 @@ Pencatatan dilakukan setelah halaman terkirim ke pengunjung, jadi tidak memperla
 | Link dari panel | Hanya `/…` atau `https://…` |
 | Upload | Bukti bayar: JPG/PNG/PDF maksimal 2 MB. KTP: JPG/PNG maksimal 3 MB. Banner: JPG/PNG/WebP maksimal 2 MB. |
 | Harga & stok | Selalu dihitung ulang di server, tidak pernah dipercaya dari browser |
+| SQL injection | Semua query memakai Eloquent/binding `?`. Pencarian katalog meng-escape `%` dan `_`. Diuji oleh `InputFuzzTest`. |
+| Input berbentuk array | Middleware `RejectArrayInput` membuang nilai array dari isian teks situs (mis. `?q[]=x`), supaya tidak memicu error 500. Hanya filter `types[]` dan `categories[]` yang boleh berupa daftar. |
+| File privat | Peran dicek sebelum data dicari, jadi bukan-staf selalu mendapat 403 dan tidak bisa menebak ID file KTP/bukti bayar. |
 | Data pribadi | Lihat [KTP & data pribadi](ktp-dan-data-pribadi.md) |
 
 Yang **belum** ada: Content-Security-Policy (CSP). Rencananya ada di `dokumentasi.md` §11.2.
@@ -73,5 +76,7 @@ Yang **belum** ada: Content-Security-Policy (CSP). Rencananya ada di `dokumentas
 | Kedaluwarsa | `app/Console/Commands/ExpireOrders.php`, `routes/console.php` |
 | Statistik | `app/Http/Middleware/TrackSiteVisit.php` |
 | Header keamanan | `app/Http/Middleware/SecurityHeaders.php` |
+| Penyaring input array | `app/Http/Middleware/RejectArrayInput.php`, `bootstrap/app.php` |
+| Uji input jahat | `tests/Feature/InputFuzzTest.php` |
 | Batas percobaan | `routes/web.php`, `app/Providers/AppServiceProvider.php` |
 | Mode gelap, cookie, notifikasi | `resources/js/app.js` |
