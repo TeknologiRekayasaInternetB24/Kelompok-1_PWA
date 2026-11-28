@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\KtpStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Support\RentalPeriod;
@@ -11,6 +12,9 @@ use Illuminate\Support\Str;
 
 class Order extends Model
 {
+    /** Asal pesanan: website (PRD §4.1–4.2) atau datang langsung ke toko (§4.4 skenario B). */
+    public const SOURCES = ['online' => 'Online', 'walkin' => 'Walk-in'];
+
     protected $fillable = [
         'order_no',
         'type',
@@ -114,6 +118,18 @@ class Order extends Model
         $paid = $this->total_paid;
 
         return max(0, (float) $this->total - $paid);
+    }
+
+    /** Sewa Dibooking menerima foto KTP selama belum diverifikasi atau ditahan (PRD §4.4). */
+    public function acceptsKtpUpload(): bool
+    {
+        if ($this->type !== 'rental' || $this->status !== OrderStatus::Dibooking->value) {
+            return false;
+        }
+
+        $status = $this->identityDocument?->status;
+
+        return $status === null || (KtpStatus::tryFrom($status)?->replaceable() ?? false);
     }
 
     public function getStatusLabelAttribute(): string

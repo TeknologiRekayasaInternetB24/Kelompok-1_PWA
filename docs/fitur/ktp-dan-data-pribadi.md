@@ -14,6 +14,15 @@ Ada barang hilang saat kembali ─▶ Ditahan ─▶ "Kembalikan & Hapus KTP" �
 
 File KTP **dihapus otomatis** saat pesanan mencapai status akhir (Selesai, Ditolak, Kedaluwarsa, Dibatalkan), kecuali statusnya Ditahan.
 
+## Dua cara mengunggah
+
+| Cara | Untuk siapa | Akses |
+|---|---|---|
+| Halaman detail pesanan | Pelanggan online yang sudah login | Harus pemilik pesanan |
+| **QR Unggah KTP** di menu Aksi | Siapa pun di meja kasir, terutama walk-in tanpa akun | Tautan bertanda tangan (*signed URL*) yang kedaluwarsa 30 menit, tanpa login |
+
+Tautan QR hanya berisi nomor pesanan dan tanda tangan. Mengganti nomor pesanan atau memakai tautan yang sudah lewat 30 menit ditolak (403). Unggahan diterima hanya selama sewa berstatus Dibooking dan KTP belum diverifikasi, jadi tautan yang bocor tidak bisa dipakai setelah barang diserahkan. Halaman unggahnya hanya menampilkan nomor pesanan dan nama depan pelanggan.
+
 ## Cara penyimpanan
 
 | Perlindungan | Penjelasan |
@@ -40,6 +49,7 @@ Admin yang dinonaktifkan owner langsung kehilangan akses pada klik berikutnya, t
 | Bagian | File |
 |---|---|
 | Simpan, baca, hapus | `app/Services/KtpStorage.php` |
+| Unggah lewat QR | `app/Http/Controllers/KtpLinkController.php`, aturan di `Order::acceptsKtpUpload()` |
 | Penyajian file | `app/Http/Controllers/PrivateFileController.php` |
 | Hapus otomatis | `app/Services/OrderWorkflow.php` (`transition`) |
-| Test | `tests/Feature/OrderFlowTest.php`, `RbacAccessTest.php`, `SecurityHardeningTest.php` |
+| Test | `tests/Feature/OrderFlowTest.php`, `WalkinFlowTest.php`, `RbacAccessTest.php`, `SecurityHardeningTest.php` |

@@ -12,9 +12,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Keuangan bulan berjalan (owner). Dibandingkan dengan periode yang sama bulan lalu
  * (tanggal 1 s.d. tanggal hari ini), supaya awal bulan tidak terlihat seperti rugi.
- *
- * Catatan: pesanan walk-in belum membuat catatan pembayaran (A3), jadi tunai walk-in
- * belum masuk angka pemasukan.
+ * Pemasukan mencakup online dan walk-in (walk-in mencatat pembayaran saat transaksi).
  */
 class FinanceOverviewWidget extends BaseWidget
 {

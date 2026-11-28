@@ -132,12 +132,12 @@
 ### A. Harus diperbaiki dulu (hasil audit, §10.1)
 - [ ] **A1** Status pesanan bisa ditimpa oleh proses lain (cron kedaluwarsa vs admin menyetujui). Baca ulang status dengan `lockForUpdate` di `transition()`.
 - [ ] **A2** Pelunasan bisa tercatat dua kali saat tombol diklik ganda. Pakai transaksi + kunci di `recordSettlement()`.
-- [ ] **A3** Pesanan walk-in kasir tidak membuat catatan pembayaran, jadi uang tunai tidak masuk dashboard. Walk-in **beli** bahkan tidak bisa dicatat pembayarannya sama sekali.
+- [x] **A3** Pesanan walk-in kasir tidak membuat catatan pembayaran. Sekarang form walk-in mencatat pembayaran (penuh/DP, tunai/transfer/QRIS) saat transaksi disimpan.
 
 ### B. Sebaiknya diperbaiki (§10.1)
 - [ ] **A4** Pembulatan saat membandingkan sisa bayar (aturan DECIMAL §8.6).
 - [ ] **A5** Cek stok walk-in dijalankan di dalam transaksi + kunci.
-- [ ] **A6** Test untuk walk-in `CreateOrder`.
+- [x] **A6** Test untuk walk-in `CreateOrder` (`tests/Feature/WalkinFlowTest.php`).
 - [ ] **A7** Barang hilang yang sudah diarsipkan tetap mengurangi stok (`withTrashed()`).
 
 ### C. Keamanan (§10.2)

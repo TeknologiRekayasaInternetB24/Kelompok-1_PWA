@@ -4,14 +4,18 @@ namespace App\Filament\Widgets;
 
 use App\Enums\KtpStatus;
 use App\Enums\OrderStatus;
+use App\Filament\Resources\OrderResource;
 use App\Models\IdentityDocument;
 use App\Models\Order;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Antrean kerja kasir: empat hal yang harus diselesaikan di meja kasir.
- * Tiap angka membuka daftar pesanan dengan filter yang sama persis dengan hitungannya.
+ * Antrean kasir, dipisah per alur PRD:
+ * - Online (§4.1–4.4 A): cek pembayaran → cek KTP → serahkan barang
+ * - Walk-in (§4.4 B): sudah bayar di kasir → KTP lewat QR → serah terima
+ * - Pengembalian (§4.5): sama untuk keduanya
+ * Tiap baris membuka daftar pesanan dengan tab dan filter yang sama dengan hitungannya.
  */
 class CashierQueueWidget extends Widget
 {
@@ -31,77 +35,115 @@ class CashierQueueWidget extends Widget
     protected function getViewData(): array
     {
         $c = $this->counts();
-        $orders = fn (array $filters) => route('filament.admin.resources.orders.index', ['tableFilters' => $filters]);
+        $orders = fn (?string $tab, array $filters) => OrderResource::getUrl('index', array_filter([
+            'activeTab' => $tab,
+            'tableFilters' => $filters,
+        ]));
+        $ktp = ['ktp_menunggu' => ['isActive' => true]];
+        $ready = ['siap_diambil' => ['isActive' => true]];
 
         return [
             'updatedAt' => now()->format('H.i'),
-            'items' => [
-                [
-                    'tone' => 'warning',
-                    'icon' => 'heroicon-o-banknotes',
-                    'count' => $c['pending_payment'],
-                    'label' => 'Cek pembayaran',
-                    'hint' => $c['pending_payment'] ? 'Bukti transfer menunggu diverifikasi' : 'Semua pembayaran sudah dicek',
-                    'alert' => $c['pending_payment'] > 0,
-                    'url' => $orders(['status' => ['value' => OrderStatus::MenungguVerifikasi->value]]),
+            'lanes' => [
+                'online' => [
+                    'title' => 'Pesanan online',
+                    'note' => 'Dibayar lewat website, diambil di toko',
+                    'icon' => 'heroicon-o-globe-alt',
+                    'steps' => [
+                        [
+                            'label' => 'Cek pembayaran', 'tone' => 'warning', 'count' => $c['online_payment'],
+                            'hint' => 'Cocokkan bukti transfer dengan mutasi',
+                            'url' => $orders('online', ['status' => ['value' => OrderStatus::MenungguVerifikasi->value]]),
+                        ],
+                        [
+                            'label' => 'Cek KTP', 'tone' => 'info', 'count' => $c['online_ktp'],
+                            'hint' => 'Diunggah pelanggan saat tiba di toko',
+                            'url' => $orders('online', $ktp),
+                        ],
+                        [
+                            'label' => 'Serahkan barang', 'tone' => 'primary', 'count' => $c['online_ready'],
+                            'hint' => $c['online_pickup_today'] ? "{$c['online_pickup_today']} dijadwalkan ambil hari ini" : 'Tidak ada jadwal ambil hari ini',
+                            'url' => $orders('online', $ready),
+                        ],
+                    ],
+                    'action' => null,
                 ],
-                [
-                    'tone' => 'info',
-                    'icon' => 'heroicon-o-identification',
-                    'count' => $c['pending_ktp'],
-                    'label' => 'Cek KTP',
-                    'hint' => $c['pending_ktp'] ? 'Wajib terverifikasi sebelum serah terima' : 'Semua KTP sudah dicek',
-                    'alert' => $c['pending_ktp'] > 0,
-                    'url' => $orders(['ktp_menunggu' => ['isActive' => true]]),
+                'walkin' => [
+                    'title' => 'Walk-in',
+                    'note' => 'Datang langsung dan bayar di kasir',
+                    'icon' => 'heroicon-o-building-storefront',
+                    'steps' => [
+                        [
+                            'label' => 'Cek KTP', 'tone' => 'info', 'count' => $c['walkin_ktp'],
+                            'hint' => $c['walkin_no_ktp'] ? "{$c['walkin_no_ktp']} belum unggah, tunjukkan QR Unggah KTP" : 'Pelanggan unggah lewat QR di kasir',
+                            'url' => $orders('walkin', $ktp),
+                        ],
+                        [
+                            'label' => 'Serah terima', 'tone' => 'primary', 'count' => $c['walkin_ready'],
+                            'hint' => 'Sudah dibayar, tinggal KTP dan serah terima',
+                            'url' => $orders('walkin', $ready),
+                        ],
+                    ],
+                    'action' => ['label' => 'Transaksi walk-in baru', 'url' => OrderResource::getUrl('create')],
                 ],
-                [
-                    'tone' => 'primary',
-                    'icon' => 'heroicon-o-arrow-up-tray',
-                    'count' => $c['ready'],
-                    'label' => 'Siap diambil',
-                    'hint' => $c['pickup_today'] ? "{$c['pickup_today']} dijadwalkan ambil hari ini" : 'Tidak ada jadwal ambil hari ini',
-                    'alert' => false,
-                    'url' => $orders(['siap_diambil' => ['isActive' => true]]),
-                ],
-                [
-                    'tone' => 'danger',
+                'return' => [
+                    'title' => 'Pengembalian',
+                    'note' => 'Online dan walk-in',
                     'icon' => 'heroicon-o-arrow-down-tray',
-                    'count' => $c['due_by'],
-                    'label' => 'Harus kembali',
-                    'hint' => $c['overdue'] ? "{$c['overdue']} sudah lewat tanggal kembali" : 'Jatuh tempo hari ini',
-                    'alert' => $c['overdue'] > 0,
-                    'url' => $orders(['harus_kembali' => ['isActive' => true]]),
+                    'steps' => [
+                        [
+                            'label' => 'Harus kembali', 'tone' => 'danger', 'count' => $c['due_by'],
+                            'hint' => $c['overdue'] ? "{$c['overdue']} sudah lewat tanggal kembali" : 'Jatuh tempo hari ini',
+                            'alert' => $c['overdue'] > 0,
+                            'url' => $orders(null, ['harus_kembali' => ['isActive' => true]]),
+                        ],
+                    ],
+                    'action' => null,
                 ],
             ],
         ];
     }
 
     /**
-     * Semua angka antrean dalam satu query (dulu enam). Widget ini di-poll tiap menit,
-     * jadi query-nya dijaga sekecil mungkin. DATE() dipakai karena kolom tanggal bisa
-     * tersimpan dengan jam (SQLite).
+     * Semua angka antrean dalam satu query. Widget ini di-poll tiap menit, jadi
+     * query-nya dijaga kecil. DATE() dipakai karena kolom tanggal bisa tersimpan
+     * dengan jam (SQLite).
      *
-     * @return array{pending_payment:int, pending_ktp:int, ready:int, pickup_today:int, due_by:int, overdue:int}
+     * "Cek pembayaran" tidak disaring sumber: hanya pesanan online yang masuk lewat
+     * verifikasi, dan walk-in lama yang terlanjur berstatus itu tetap terlihat.
+     *
+     * @return array<string, int>
      */
     private function counts(): array
     {
         $today = today()->toDateString();
-        $ktpTable = (new IdentityDocument)->getTable();
+        $orders = (new Order)->getTable();
+        $docs = (new IdentityDocument)->getTable();
+        $hasKtp = "EXISTS (SELECT 1 FROM {$docs} d WHERE d.order_id = {$orders}.id AND d.status = ?)";
+        $noKtp = "NOT EXISTS (SELECT 1 FROM {$docs} d WHERE d.order_id = {$orders}.id)";
+        $booked = OrderStatus::Dibooking->value;
+        $waiting = KtpStatus::MenungguCek->value;
 
         $row = Order::query()->toBase()->selectRaw(
-            'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS pending_payment,
-             SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) AS ready,
-             SUM(CASE WHEN status = ? AND DATE(start_date) = ? THEN 1 ELSE 0 END) AS pickup_today,
+            "SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS online_payment,
+             SUM(CASE WHEN source = 'online' AND status = ? AND {$hasKtp} THEN 1 ELSE 0 END) AS online_ktp,
+             SUM(CASE WHEN source = 'online' AND status IN (?, ?) THEN 1 ELSE 0 END) AS online_ready,
+             SUM(CASE WHEN source = 'online' AND status = ? AND DATE(start_date) = ? THEN 1 ELSE 0 END) AS online_pickup_today,
+             SUM(CASE WHEN source = 'walkin' AND status = ? AND {$hasKtp} THEN 1 ELSE 0 END) AS walkin_ktp,
+             SUM(CASE WHEN source = 'walkin' AND status = ? AND {$noKtp} THEN 1 ELSE 0 END) AS walkin_no_ktp,
+             SUM(CASE WHEN source = 'walkin' AND status = ? THEN 1 ELSE 0 END) AS walkin_ready,
              SUM(CASE WHEN status = ? AND DATE(end_date) <= ? THEN 1 ELSE 0 END) AS due_by,
-             SUM(CASE WHEN status = ? AND DATE(end_date) < ? THEN 1 ELSE 0 END) AS overdue,
-             (SELECT COUNT(*) FROM '.$ktpTable.' WHERE status = ?) AS pending_ktp',
+             SUM(CASE WHEN status = ? AND DATE(end_date) < ? THEN 1 ELSE 0 END) AS overdue",
             [
                 OrderStatus::MenungguVerifikasi->value,
-                OrderStatus::Dibooking->value, OrderStatus::Dibayar->value,
-                OrderStatus::Dibooking->value, $today,
+                $booked, $waiting,
+                $booked, OrderStatus::Dibayar->value,
+                $booked, $today,
+                $booked, $waiting,
+                $booked,
+                $booked,
                 OrderStatus::SedangDisewa->value, $today,
                 OrderStatus::SedangDisewa->value, $today,
-                KtpStatus::MenungguCek->value,
             ],
         )->first();
 

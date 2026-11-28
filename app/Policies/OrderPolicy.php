@@ -2,8 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\KtpStatus;
-use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\User;
 
@@ -26,12 +24,6 @@ class OrderPolicy
     /** KTP diunggah pelanggan saat pengambilan barang (status Dibooking), selama belum diverifikasi/ditahan. */
     public function uploadKtp(User $user, Order $order): bool
     {
-        if ($user->id !== $order->user_id || $order->type !== 'rental' || $order->status !== OrderStatus::Dibooking->value) {
-            return false;
-        }
-
-        $status = $order->identityDocument?->status;
-
-        return $status === null || (KtpStatus::tryFrom($status)?->replaceable() ?? false);
+        return $user->id === $order->user_id && $order->acceptsKtpUpload();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\OrderStatus;
+use App\Filament\Resources\OrderResource;
 use App\Models\Order;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -60,6 +61,7 @@ class TodayScheduleWidget extends BaseWidget
                     ->label('Pelanggan')
                     ->description(fn (Order $record) => $record->user?->phone)
                     ->searchable(),
+                OrderResource::sourceColumn(),
                 Tables\Columns\TextColumn::make('period')
                     ->label('Tanggal sewa')
                     ->state(fn (Order $record) => $record->start_date?->format('d/m').' – '.$record->end_date?->format('d/m/Y')),

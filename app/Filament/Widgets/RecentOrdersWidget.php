@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\OrderStatus;
+use App\Filament\Resources\OrderResource;
 use App\Models\Order;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -45,6 +46,7 @@ class RecentOrdersWidget extends BaseWidget
                     ->formatStateUsing(fn ($state) => $state === 'rental' ? 'Sewa' : 'Beli')
                     ->color('gray')
                     ->label('Tipe'),
+                OrderResource::sourceColumn(),
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn ($record) => $record->status_label)

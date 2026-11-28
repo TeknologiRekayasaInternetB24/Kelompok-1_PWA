@@ -6,14 +6,18 @@ use App\Enums\KtpStatus;
 use App\Enums\OrderStatus;
 use App\Exceptions\OrderFlowException;
 use App\Filament\Resources\OrderResource\Pages;
+use App\Http\Controllers\KtpLinkController;
 use App\Models\Item;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\OrderWorkflow;
+use App\Support\RentalPeriod;
 use Closure;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
+use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -35,10 +39,36 @@ class OrderResource extends Resource
 
     protected static ?string $navigationLabel = 'Kelola Pesanan';
 
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $modelLabel = 'pesanan';
+
+    protected static ?string $pluralModelLabel = 'Pesanan';
+
+    /** Walk-in punya pintu sendiri di sidebar, terpisah dari daftar pesanan. */
+    public static function getNavigationItems(): array
+    {
+        $base = static::getRouteBaseName();
+        [$orders] = parent::getNavigationItems();
+
+        return [
+            $orders->isActiveWhen(fn () => request()->routeIs("{$base}.*") && ! request()->routeIs("{$base}.create")),
+            NavigationItem::make('Transaksi walk-in')
+                ->group(static::getNavigationGroup())
+                ->icon('heroicon-o-building-storefront')
+                ->sort(($orders->getSort() ?? 0) + 1)
+                ->isActiveWhen(fn () => request()->routeIs("{$base}.create"))
+                ->url(static::getUrl('create')),
+        ];
+    }
+
     public static function form(Form $form): Form
     {
         return $form->schema([
-            Forms\Components\Section::make('Data Pemesan & Transaksi (Walk-in / Online)')
+            Forms\Components\Section::make(fn (string $operation) => $operation === 'create' ? 'Pelanggan & jenis transaksi' : 'Data pesanan')
+                ->description(fn (string $operation) => $operation === 'create'
+                    ? 'Untuk pelanggan yang datang langsung ke toko. Pesanan online masuk sendiri dari website.'
+                    : null)
                 ->schema([
                     Forms\Components\TextInput::make('order_no')
                         ->disabled()
@@ -46,17 +76,25 @@ class OrderResource extends Resource
                         ->visibleOn('edit')
                         ->label('Nomor Order'),
                     Forms\Components\Select::make('source')
-                        ->options(['online' => 'Online Booking', 'walkin' => 'Walk-in Toko'])
-                        ->default('walkin')
-                        ->required()
-                        ->disabledOn('edit')
+                        ->options(Order::SOURCES)
+                        ->disabled()
+                        ->visibleOn('edit')
                         ->label('Sumber Pesanan'),
                     Forms\Components\Select::make('user_id')
-                        ->relationship('user', 'name')
-                        ->searchable()
+                        ->relationship('user', 'name', fn (Builder $query) => $query->role('pelanggan'))
+                        ->getOptionLabelFromRecordUsing(fn (User $user) => $user->phone ? "{$user->name} ({$user->phone})" : $user->name)
+                        ->searchable(['name', 'phone'])
                         ->preload()
                         ->required()
                         ->disabledOn('edit')
+                        ->helperText(fn (string $operation) => $operation === 'create' ? 'Belum terdaftar? Tambahkan lewat tombol + di samping kolom ini.' : null)
+                        ->createOptionForm([
+                            Forms\Components\TextInput::make('name')->required()->maxLength(255)->label('Nama lengkap (sesuai KTP)'),
+                            Forms\Components\TextInput::make('phone')->tel()->required()->maxLength(20)->label('Nomor HP / WhatsApp'),
+                            Forms\Components\Textarea::make('address')->maxLength(500)->label('Alamat domisili'),
+                        ])
+                        ->createOptionModalHeading('Pelanggan baru')
+                        ->createOptionUsing(fn (array $data) => User::create([...$data, 'is_active' => true])->assignRole('pelanggan')->getKey())
                         ->label('Pelanggan'),
                     Forms\Components\Select::make('type')
                         ->options(['rental' => 'Persewaan (Rental)', 'sale' => 'Penjualan (Sale)'])
@@ -77,12 +115,9 @@ class OrderResource extends Resource
                         ->label('Selesai Sewa'),
                     Forms\Components\Select::make('status')
                         ->options(OrderStatus::options())
-                        ->default(OrderStatus::MenungguVerifikasi->value)
-                        ->required()
-                        ->disabledOn('edit')
-                        ->helperText(fn (string $operation) => $operation === 'edit'
-                            ? 'Status diubah melalui tombol aksi di daftar pesanan agar alur tetap valid.'
-                            : 'Walk-in yang sudah dibayar: pilih Dibooking (sewa) / Dibayar (beli).')
+                        ->disabled()
+                        ->visibleOn('edit')
+                        ->helperText('Status diubah melalui tombol aksi di daftar pesanan agar alur tetap valid.')
                         ->label('Status Order'),
                     Forms\Components\Placeholder::make('total_display')
                         ->label('Total Transaksi')
@@ -129,7 +164,7 @@ class OrderResource extends Resource
                         }),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Daftar Barang (Snapshot)')
+            Forms\Components\Section::make('Barang')
                 ->schema([
                     Forms\Components\Repeater::make('orderItems')
                         ->relationship('orderItems')
@@ -137,7 +172,10 @@ class OrderResource extends Resource
                         ->schema([
                             Forms\Components\Select::make('item_id')
                                 ->label('Barang')
-                                ->options(fn () => Item::where('is_active', true)->orderBy('name')->pluck('name', 'id'))
+                                ->options(fn (Get $get) => Item::where('is_active', true)
+                                    ->when($get('../../type'), fn ($q, $type) => $q->where('type', $type))
+                                    ->orderBy('name')
+                                    ->pluck('name', 'id'))
                                 ->searchable()
                                 ->required()
                                 ->live()
@@ -154,20 +192,88 @@ class OrderResource extends Resource
                                 ->minValue(1)
                                 ->default(1)
                                 ->required()
+                                ->live(onBlur: true)
                                 ->label('Qty'),
+                            // Harga selalu dari data barang (PRD §9 A06); diisi server saat simpan.
                             Forms\Components\TextInput::make('unit_price')
                                 ->numeric()
-                                ->minValue(0)
                                 ->prefix('Rp')
-                                ->required()
+                                ->disabled()
+                                ->dehydrated(false)
                                 ->helperText('Sewa: tarif per hari')
                                 ->label('Harga Satuan'),
                         ])
+                        ->mutateRelationshipDataBeforeCreateUsing(function (array $data) {
+                            $item = Item::findOrFail($data['item_id']);
+
+                            return [...$data, 'unit_price' => $item->price, 'item_name' => $data['item_name'] ?: $item->name];
+                        })
                         ->columns(4)
                         ->minItems(1)
+                        ->addActionLabel('Tambah barang')
                         ->label('Item Pesanan'),
                 ]),
+
+            // PRD §4.4 skenario B: kasir menerima uang langsung, jadi tidak ada tahap verifikasi.
+            Forms\Components\Section::make('Pembayaran di kasir')
+                ->visibleOn('create')
+                ->schema([
+                    Forms\Components\ToggleButtons::make('payment_kind')
+                        ->options(['penuh' => 'Bayar penuh', 'dp' => 'DP 50%'])
+                        ->default('penuh')
+                        ->inline()
+                        ->required()
+                        ->live()
+                        ->visible(fn (Get $get) => $get('type') === 'rental')
+                        ->label('Nominal'),
+                    Forms\Components\ToggleButtons::make('payment_method')
+                        ->options(['tunai' => 'Tunai', 'transfer' => 'Transfer', 'qris' => 'QRIS'])
+                        ->icons(['tunai' => 'heroicon-m-banknotes', 'transfer' => 'heroicon-m-building-library', 'qris' => 'heroicon-m-qr-code'])
+                        ->default('tunai')
+                        ->inline()
+                        ->required()
+                        ->label('Metode'),
+                    Forms\Components\Placeholder::make('amount_due')
+                        ->label('Diterima kasir sekarang')
+                        ->content(fn (Get $get) => self::walkinAmountDue($get)),
+                ])->columns(3),
         ]);
+    }
+
+    /** Yang harus dibayar, dihitung dari harga barang (bukan dari isian form). */
+    private static function walkinAmountDue(Get $get): HtmlString|string
+    {
+        $lines = collect($get('orderItems') ?? [])->filter(fn ($line) => filled($line['item_id'] ?? null));
+        if ($lines->isEmpty()) {
+            return 'Tambahkan barang dulu';
+        }
+
+        $rental = $get('type') === 'rental';
+        if ($rental && (blank($get('start_date')) || blank($get('end_date')))) {
+            return 'Isi tanggal sewa dulu';
+        }
+
+        $days = $rental ? RentalPeriod::daysBetween((string) $get('start_date'), (string) $get('end_date')) : 1;
+        $prices = Item::whereIn('id', $lines->pluck('item_id'))->pluck('price', 'id');
+        $total = $lines->sum(fn ($line) => max(1, (int) ($line['qty'] ?? 1)) * (float) ($prices[$line['item_id']] ?? 0) * $days);
+        $rupiah = fn (float $v) => e('Rp '.number_format($v, 0, ',', '.'));
+
+        if ($rental && $get('payment_kind') === 'dp') {
+            return new HtmlString('<strong class="text-lg">'.$rupiah(round($total / 2)).'</strong><br><span class="text-sm text-gray-500">DP dari total '.$rupiah($total).'. Sisanya dilunasi sebelum serah terima.</span>');
+        }
+
+        return new HtmlString('<strong class="text-lg">'.$rupiah($total).'</strong>'.($rental ? '<br><span class="text-sm text-gray-500">'.$days.' hari sewa</span>' : ''));
+    }
+
+    /** Badge sumber pesanan; dipakai juga di widget dasbor. */
+    public static function sourceColumn(): Tables\Columns\TextColumn
+    {
+        return Tables\Columns\TextColumn::make('source')
+            ->badge()
+            ->formatStateUsing(fn (?string $state) => Order::SOURCES[$state] ?? $state)
+            ->icon(fn (?string $state) => $state === 'walkin' ? 'heroicon-m-building-storefront' : 'heroicon-m-globe-alt')
+            ->color('gray')
+            ->label('Sumber');
     }
 
     public static function table(Table $table): Table
@@ -184,7 +290,7 @@ class OrderResource extends Resource
                     ->formatStateUsing(fn ($state) => $state === 'rental' ? 'Sewa' : 'Beli')
                     ->color('gray')
                     ->label('Tipe'),
-                Tables\Columns\TextColumn::make('source')->badge()->formatStateUsing(fn ($state) => strtoupper($state))->label('Sumber'),
+                self::sourceColumn(),
                 Tables\Columns\TextColumn::make('start_date')->date('d/m/Y')->label('Mulai'),
                 Tables\Columns\TextColumn::make('end_date')->date('d/m/Y')->label('Selesai'),
                 Tables\Columns\TextColumn::make('status')
@@ -226,6 +332,7 @@ class OrderResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     self::viewProofAction(),
                     self::verifyPaymentAction(),
+                    self::ktpLinkAction(),
                     self::checkKtpAction(),
                     self::settlementAction(),
                     self::handoverAction(),
@@ -298,6 +405,25 @@ class OrderResource extends Resource
 
                 return 'Pesanan ditolak dan stok dilepas.';
             }));
+    }
+
+    /** §4.4 QR unggah KTP di meja kasir: pelanggan walk-in tidak perlu login. */
+    public static function ktpLinkAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('ktp_link')
+            ->label('QR Unggah KTP')
+            ->icon('heroicon-o-qr-code')
+            ->color('gray')
+            ->visible(fn (Order $record) => $record->acceptsKtpUpload())
+            ->modalWidth('md')
+            ->modalHeading(fn (Order $record) => 'Unggah KTP untuk #'.$record->order_no)
+            ->modalContent(fn (Order $record) => view('filament.modals.ktp-link', [
+                'url' => KtpLinkController::urlFor($record),
+                'orderNo' => $record->order_no,
+                'minutes' => KtpLinkController::VALID_MINUTES,
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Tutup');
     }
 
     /** §4.4 Cross-check KTP yang diunggah pelanggan. */

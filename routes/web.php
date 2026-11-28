@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\KtpLinkController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\PrivateFileController;
@@ -32,6 +33,12 @@ Route::post('/cek-pesanan', [OrderTrackingController::class, 'search'])
     ->name('cek-pesanan.search');
 
 // Auth (tamu)
+// Unggah KTP dari QR di kasir (walk-in, tanpa login). Tautan bertanda tangan, berlaku 30 menit.
+Route::middleware('signed')->controller(KtpLinkController::class)->group(function () {
+    Route::get('/ktp/{order:order_no}', 'show')->name('ktp.link');
+    Route::post('/ktp/{order:order_no}', 'store')->middleware('throttle:10,1')->name('ktp.link.store');
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.post');

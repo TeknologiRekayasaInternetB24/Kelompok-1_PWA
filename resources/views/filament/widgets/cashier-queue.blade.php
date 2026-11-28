@@ -1,63 +1,100 @@
 @php
-    // Kelas ditulis utuh (bukan "bg-{$tone}-50") supaya ikut ter-compile Tailwind.
+    // Kelas ditulis utuh (bukan "bg-{$tone}-500") supaya ikut ter-compile Tailwind.
     $tones = [
-        'warning' => ['tile' => 'bg-warning-50 text-warning-600 ring-warning-600/10 dark:bg-warning-400/10 dark:text-warning-400', 'hint' => 'text-warning-700 dark:text-warning-400', 'bar' => 'bg-warning-500'],
-        'info' => ['tile' => 'bg-info-50 text-info-600 ring-info-600/10 dark:bg-info-400/10 dark:text-info-400', 'hint' => 'text-info-700 dark:text-info-400', 'bar' => 'bg-info-500'],
-        'primary' => ['tile' => 'bg-primary-50 text-primary-600 ring-primary-600/10 dark:bg-primary-400/10 dark:text-primary-400', 'hint' => 'text-primary-700 dark:text-primary-400', 'bar' => 'bg-primary-500'],
-        'danger' => ['tile' => 'bg-danger-50 text-danger-600 ring-danger-600/10 dark:bg-danger-400/10 dark:text-danger-400', 'hint' => 'text-danger-700 dark:text-danger-400', 'bar' => 'bg-danger-500'],
+        'warning' => ['bar' => 'bg-warning-500', 'count' => 'text-warning-700 dark:text-warning-400'],
+        'info' => ['bar' => 'bg-info-500', 'count' => 'text-info-700 dark:text-info-400'],
+        'primary' => ['bar' => 'bg-primary-600 dark:bg-primary-400', 'count' => 'text-primary-700 dark:text-primary-400'],
+        'danger' => ['bar' => 'bg-danger-500', 'count' => 'text-danger-700 dark:text-danger-400'],
     ];
-    $muted = 'bg-gray-100 text-gray-400 ring-gray-950/5 dark:bg-white/5 dark:text-gray-500';
 @endphp
 
 <x-filament-widgets::widget>
     <section wire:poll.60s aria-labelledby="cashier-queue-title">
-        <header class="mb-3 flex items-baseline justify-between gap-4">
+        <header class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="cashier-queue-title" class="text-base font-semibold text-gray-950 dark:text-white">Antrean kasir</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">Diperbarui {{ $updatedAt }}, otomatis tiap menit</p>
         </header>
 
-        <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            @foreach ($items as $item)
-                @php
-                    $tone = $tones[$item['tone']];
-                    $active = $item['count'] > 0;
-                @endphp
+        <div class="grid gap-4 lg:grid-cols-3">
+            @foreach ($lanes as $key => $lane)
+                @php $sequence = count($lane['steps']) > 1; @endphp
 
-                <li>
-                    <a
-                        href="{{ $item['url'] }}"
-                        class="group relative flex h-full flex-col overflow-hidden rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 outline-none transition duration-150 hover:shadow-md hover:ring-gray-950/10 focus-visible:ring-2 focus-visible:ring-primary-600 dark:bg-gray-900 dark:ring-white/10 dark:hover:ring-white/20"
-                    >
-                        @if ($active)
-                            <span aria-hidden="true" class="absolute inset-x-0 top-0 h-1 {{ $tone['bar'] }}"></span>
-                        @endif
+                <article
+                    aria-labelledby="lane-{{ $key }}"
+                    class="flex flex-col rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+                >
+                    <header class="flex items-start gap-3 border-b border-gray-200 px-5 py-4 dark:border-white/10">
+                        <x-filament::icon :icon="$lane['icon']" class="mt-0.5 h-5 w-5 shrink-0 text-gray-400 dark:text-gray-500" />
+                        <div>
+                            <h3 id="lane-{{ $key }}" class="text-sm font-semibold text-gray-950 dark:text-white">{{ $lane['title'] }}</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">{{ $lane['note'] }}</p>
+                        </div>
+                    </header>
 
-                        <span class="flex items-start justify-between gap-3">
-                            <span class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ $item['label'] }}</span>
-                            <span class="rounded-lg p-2 ring-1 ring-inset {{ $active ? $tone['tile'] : $muted }}">
-                                <x-filament::icon :icon="$item['icon']" class="h-5 w-5" />
-                            </span>
-                        </span>
+                    <ol class="flex-1 divide-y divide-gray-100 dark:divide-white/5">
+                        @foreach ($lane['steps'] as $i => $step)
+                            @php
+                                $tone = $tones[$step['tone']];
+                                $active = $step['count'] > 0;
+                                $alert = $step['alert'] ?? false;
+                            @endphp
 
-                        <span @class([
-                            'mt-1 font-display text-5xl font-semibold leading-none tabular-nums',
-                            'text-gray-950 dark:text-white' => $active,
-                            'text-gray-300 dark:text-gray-600' => ! $active,
-                        ])>{{ $item['count'] }}</span>
+                            <li>
+                                <a
+                                    href="{{ $step['url'] }}"
+                                    class="relative flex items-center gap-4 px-5 py-4 outline-none transition duration-150 hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+                                >
+                                    @if ($active)
+                                        <span aria-hidden="true" class="absolute inset-y-3 left-0 w-1 rounded-r {{ $tone['bar'] }}"></span>
+                                    @endif
 
-                        <span @class([
-                            'mt-4 flex items-start gap-1.5 text-sm',
-                            $tone['hint'].' font-medium' => $item['alert'],
-                            'text-gray-500 dark:text-gray-400' => ! $item['alert'],
-                        ])>
-                            @if ($item['alert'])
-                                <x-filament::icon icon="heroicon-m-exclamation-circle" class="mt-0.5 h-4 w-4 shrink-0" />
-                            @endif
-                            {{ $item['hint'] }}
-                        </span>
-                    </a>
-                </li>
+                                    @if ($sequence)
+                                        <span aria-hidden="true" @class([
+                                            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ring-1 ring-inset',
+                                            'bg-gray-950 text-white ring-gray-950 dark:bg-white dark:text-gray-950 dark:ring-white' => $active,
+                                            'text-gray-400 ring-gray-200 dark:text-gray-500 dark:ring-white/10' => ! $active,
+                                        ])>{{ $i + 1 }}</span>
+                                    @endif
+
+                                    <span class="min-w-0 flex-1">
+                                        <span @class([
+                                            'block text-sm font-medium',
+                                            'text-gray-950 dark:text-white' => $active,
+                                            'text-gray-500 dark:text-gray-400' => ! $active,
+                                        ])>
+                                            @if ($sequence)<span class="sr-only">Langkah {{ $i + 1 }}: </span>@endif{{ $step['label'] }}
+                                        </span>
+                                        <span @class([
+                                            'mt-0.5 flex items-start gap-1 text-sm',
+                                            $tone['count'].' font-medium' => $alert,
+                                            'text-gray-500 dark:text-gray-400' => ! $alert,
+                                        ])>
+                                            @if ($alert)
+                                                <x-filament::icon icon="heroicon-m-exclamation-circle" class="mt-0.5 h-4 w-4 shrink-0" />
+                                            @endif
+                                            {{ $step['hint'] }}
+                                        </span>
+                                    </span>
+
+                                    <span @class([
+                                        'font-display text-3xl font-semibold leading-none tabular-nums',
+                                        $tone['count'] => $active,
+                                        'text-gray-300 dark:text-gray-600' => ! $active,
+                                    ])>{{ $step['count'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ol>
+
+                    @if ($lane['action'])
+                        <footer class="border-t border-gray-200 px-5 py-4 dark:border-white/10">
+                            <x-filament::button tag="a" :href="$lane['action']['url']" icon="heroicon-m-plus" class="w-full">
+                                {{ $lane['action']['label'] }}
+                            </x-filament::button>
+                        </footer>
+                    @endif
+                </article>
             @endforeach
-        </ul>
+        </div>
     </section>
 </x-filament-widgets::widget>
