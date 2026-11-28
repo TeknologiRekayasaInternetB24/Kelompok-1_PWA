@@ -136,7 +136,7 @@
 
 ### B. Sebaiknya diperbaiki (§10.1)
 - [ ] **A4** Pembulatan saat membandingkan sisa bayar (aturan DECIMAL §8.6).
-- [ ] **A5** Cek stok walk-in dijalankan di dalam transaksi + kunci.
+- [x] **A5** Cek stok walk-in dijalankan di dalam transaksi + kunci (`lockForUpdate` di `CreateOrder::handleRecordCreation`).
 - [x] **A6** Test untuk walk-in `CreateOrder` (`tests/Feature/WalkinFlowTest.php`).
 - [ ] **A7** Barang hilang yang sudah diarsipkan tetap mengurangi stok (`withTrashed()`).
 

@@ -39,7 +39,9 @@ File: JPG atau PNG, maksimal 3 MB. File disimpan terenkripsi dan dihapus otomati
 
 ## Nota PDF (`/pesanan/{nomor}/nota`)
 
-Nota pesanan bisa dibuka di browser lalu dicetak atau disimpan. Admin juga bisa mencetaknya dari panel (Aksi → Nota PDF).
+Nota pesanan bisa dibuka di browser lalu dicetak atau disimpan. Admin juga bisa mencetaknya dari panel (Aksi → Cetak Nota) atau mengirim tautannya ke WhatsApp pelanggan (Aksi → Kirim Nota ke WA; tautan bertanda tangan, bisa dibuka tanpa login, berlaku 30 hari).
+
+Nota sewa terdiri dari 2 bagian (arsip toko dan arsip pelanggan); nota yang hanya berisi pembelian cukup 1 bagian. Lihat [Kelola pesanan → Nota](kelola-pesanan.md#nota).
 
 ## Letak kode
 
@@ -48,5 +50,6 @@ Nota pesanan bisa dibuka di browser lalu dicetak atau disimpan. Admin juga bisa 
 | Halaman | `app/Http/Controllers/OrderController.php`, `resources/views/frontend/pesanan_saya.blade.php`, `detail_pesanan.blade.php` |
 | Siapa boleh melihat / unggah KTP | `app/Policies/OrderPolicy.php` |
 | Validasi file KTP | `app/Http/Requests/UploadKtpRequest.php` |
-| Template nota | `resources/views/pdf/nota.blade.php` |
+| Template nota | `resources/views/pdf/nota.blade.php`, `pdf/partials/nota-box.blade.php` |
+| Tautan nota & WhatsApp | `app/Support/NotaLink.php` |
 | Test | `tests/Feature/OrderFlowTest.php`, `RbacAccessTest.php` |

@@ -39,6 +39,11 @@ Route::middleware('signed')->controller(KtpLinkController::class)->group(functio
     Route::post('/ktp/{order:order_no}', 'store')->middleware('throttle:10,1')->name('ktp.link.store');
 });
 
+// Nota yang dikirim ke WhatsApp pelanggan (walk-in sering tanpa akun). Bertanda tangan, berlaku 30 hari.
+Route::get('/nota/{order:order_no}', [OrderController::class, 'nota'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->name('nota.link');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.post');

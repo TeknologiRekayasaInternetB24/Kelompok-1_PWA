@@ -17,6 +17,7 @@ class Order extends Model
 
     protected $fillable = [
         'order_no',
+        'transaction_no',
         'type',
         'source',
         'user_id',
@@ -118,6 +119,24 @@ class Order extends Model
         $paid = $this->total_paid;
 
         return max(0, (float) $this->total - $paid);
+    }
+
+    /**
+     * Order dalam satu transaksi (walk-in sewa + beli), sewa lebih dulu.
+     * Order biasa hanya berisi dirinya sendiri.
+     *
+     * @return \Illuminate\Support\Collection<int, Order>
+     */
+    public function transactionOrders(): \Illuminate\Support\Collection
+    {
+        $orders = $this->transaction_no
+            ? static::where('transaction_no', $this->transaction_no)->get()
+            : new \Illuminate\Database\Eloquent\Collection([$this]);
+
+        return $orders->load(['orderItems', 'payments', 'user', 'creator', 'identityDocument'])
+            ->sortBy(fn (Order $o) => $o->type === 'rental' ? 0 : 1)
+            ->values()
+            ->toBase();
     }
 
     /** Sewa Dibooking menerima foto KTP selama belum diverifikasi atau ditahan (PRD §4.4). */

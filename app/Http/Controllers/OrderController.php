@@ -38,10 +38,19 @@ class OrderController extends Controller
         return back()->with('success', 'Foto KTP berhasil diunggah! Admin akan mencocokkannya dengan KTP asli Anda.');
     }
 
+    /**
+     * Nota satu transaksi. Ada barang sewa → 2 bagian (arsip toko & pelanggan, PRD §4.4);
+     * hanya pembelian → 1 bagian. Dipakai juga oleh tautan nota bertanda tangan.
+     */
     public function nota(Order $order): Response
     {
-        $order->load(['orderItems', 'payments', 'user', 'identityDocument']);
+        $orders = $order->transactionOrders();
+        $number = $order->transaction_no ?? $order->order_no;
 
-        return Pdf::loadView('pdf.nota', compact('order'))->stream('Nota-'.$order->order_no.'.pdf');
+        return Pdf::loadView('pdf.nota', [
+            'orders' => $orders,
+            'number' => $number,
+            'copies' => $orders->contains('type', 'rental') ? ['Arsip toko', 'Arsip pelanggan'] : [null],
+        ])->stream("Nota-{$number}.pdf");
     }
 }

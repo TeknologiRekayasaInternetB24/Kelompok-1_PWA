@@ -37,7 +37,8 @@ Selesai, Ditolak, Kedaluwarsa, dan Dibatalkan adalah status akhir; setelah itu s
 | **Proses Kembali** | Sedang Disewa | Lihat [Pengembalian & denda](pengembalian-dan-denda.md) |
 | **Kembalikan & Hapus KTP** | KTP berstatus Ditahan | Melepas KTP setelah urusan barang hilang selesai |
 | **Batalkan** | Menunggu Verifikasi / Dibooking / Dibayar | Wajib isi alasan (misalnya tidak datang). Stok barang jual dikembalikan. |
-| **Nota PDF** | Selalu | Cetak nota |
+| **Cetak Nota** | Selalu | Membuka nota PDF untuk dicetak di toko. Lihat [Nota](#nota). |
+| **Kirim Nota ke WA** | Pelanggan punya nomor HP | Membuka WhatsApp ke nomor pelanggan dengan pesan berisi tautan nota |
 | **Detail** | Selalu | Lihat data pesanan dan bukti bayar. Data utama tidak bisa diedit, hanya catatan. |
 
 Kalau aksi ditolak, misalnya serah terima padahal belum lunas, alasannya tampil di notifikasi merah.
@@ -49,30 +50,44 @@ Buka tab **Online**, lalu:
 1. Cari pesanan (kolom cari menerima nomor pesanan atau nama pelanggan).
 2. Pelanggan unggah foto KTP dari halaman pesanannya. Kalau dia tidak bisa login, pakai **QR Unggah KTP**. Lalu klik **Cek KTP**.
 3. Kalau pelanggan bayar DP, klik **Catat Pelunasan**.
-4. Klik **Serah Terima**, lalu cetak **Nota PDF**.
+4. Klik **Serah Terima**, lalu **Cetak Nota** atau **Kirim Nota ke WA**.
 
 ## Pelanggan walk-in (PRD §4.4 skenario B)
 
 Klik **Transaksi walk-in** di sidebar (atau tombol yang sama di dasbor dan di Kelola Pesanan).
 
 1. **Pelanggan:** cari nama atau nomor HP. Kalau belum terdaftar, klik **+** dan isi nama, nomor HP, dan alamat. Email dan password tidak perlu.
-2. **Jenis:** sewa atau beli. Untuk sewa, isi tanggal mulai dan selesai.
-3. **Barang:** hanya barang yang sesuai jenis yang muncul. Harga terisi dari data barang dan tidak bisa diubah.
-4. **Pembayaran di kasir:** pilih bayar penuh atau DP 50% (DP hanya untuk sewa), lalu metodenya: tunai, transfer, atau QRIS. Kolom **Diterima kasir sekarang** menunjukkan nominal yang harus diterima.
-5. Klik **Simpan transaksi**.
+2. **Barang:** pilih barang dan jumlahnya. Tidak perlu memilih jenis transaksi: barang sewa dan barang jual boleh dicampur. Daftar barang dikelompokkan *Sewa* dan *Jual*, lengkap dengan harganya. Harga tidak bisa diubah.
+3. **Tanggal sewa:** muncul kalau ada barang sewa. Tanggal mulai paling cepat hari ini; tanggal atau tahun yang sudah lewat ditolak.
+4. **Pembayaran di kasir:** pilih bayar penuh atau DP 50% (DP hanya berlaku untuk barang sewa; barang jual selalu dibayar penuh), lalu metodenya: tunai, transfer, atau QRIS. Kolom **Diterima kasir sekarang** menunjukkan nominal yang harus diterima.
+5. Klik **Simpan transaksi**. Notifikasinya punya tombol **Cetak nota** dan **Kirim nota ke WA**.
 
 Hasilnya:
 
-- **Sewa** langsung berstatus **Dibooking** dan pembayarannya tercatat. Lanjutkan dari menu Aksi: **QR Unggah KTP** → **Cek KTP** → (**Catat Pelunasan** kalau DP) → **Serah Terima** → **Nota PDF**.
-- **Beli** langsung **Selesai** dan stoknya berkurang. Tinggal cetak **Nota PDF**.
+- **Barang sewa** jadi pesanan sewa berstatus **Dibooking** dengan pembayaran tercatat. Lanjutkan dari menu Aksi: **QR Unggah KTP** → **Cek KTP** → (**Catat Pelunasan** kalau DP) → **Serah Terima**.
+- **Barang jual** jadi pesanan beli yang langsung **Selesai**, dan stoknya berkurang.
+- **Campuran:** sistem membuat dua pesanan (sewa dan beli), karena alur keduanya berbeda: hanya barang sewa yang perlu KTP, serah terima, dan pengembalian. Keduanya diikat satu **nomor transaksi** (`ADZ-TX-…`) dan berbagi satu nota.
 
 Aturan yang dijaga sistem:
 
-- Barang harus sesuai jenis pesanan; barang jual tidak bisa masuk pesanan sewa.
-- Stok dicek untuk tanggal sewa yang dipilih.
+- Stok dicek untuk tanggal sewa yang dipilih. Baris barang dikunci selama transaksi, supaya dua kasir tidak menjual stok yang sama.
 - **Harga dan total dihitung server** dari data barang × qty × jumlah hari. Harga yang dikirim dari form diabaikan.
-- Pesanan, barang, stok, dan pembayaran disimpan dalam satu transaksi database: kalau satu gagal, semuanya batal.
+- Pesanan, barang, stok, dan pembayaran disimpan dalam satu transaksi database: kalau satu gagal (misalnya stok kurang), tidak ada yang tersimpan.
 - Pembayaran walk-in ikut dihitung sebagai pemasukan di [dasbor](dasbor.md).
+
+## Nota
+
+| Isi transaksi | Bentuk nota |
+|---|---|
+| Ada barang sewa | 2 bagian pada satu lembar A4 (**Arsip toko** dan **Arsip pelanggan**), digunting di garis tengah. Bagian toko memuat status KTP; bagian pelanggan memuat pengingat membawa nota saat mengembalikan alat. |
+| Hanya pembelian | 1 bagian (**Nota pembelian**), tanpa garis gunting |
+
+Transaksi campuran mencetak keduanya dalam satu nota dengan nomor transaksi, rincian sewa dan pembelian terpisah, dan total gabungan.
+
+Nota bisa diberikan dua cara:
+
+- **Cetak di toko:** Aksi → **Cetak Nota**, lalu cetak dari browser.
+- **Kirim ke HP pelanggan:** Aksi → **Kirim Nota ke WA**. WhatsApp terbuka ke nomor pelanggan dengan pesan berisi tautan nota; kasir tinggal menekan Kirim. Tautannya bertanda tangan dan berlaku **30 hari**, jadi pelanggan walk-in tanpa akun bisa membukanya. Tautan yang diubah atau kedaluwarsa ditolak.
 
 ## Filter
 
