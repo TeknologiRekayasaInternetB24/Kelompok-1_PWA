@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Http\Middleware\TrackSiteVisit;
+use App\Http\Responses\LogoutResponse;
 use App\Services\CartService;
 use App\Services\StockService;
+use Filament\Http\Responses\Auth\Contracts\LogoutResponse as FilamentLogoutResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Instance yang sama dipakai untuk handle() dan terminate()
         $this->app->singleton(TrackSiteVisit::class);
+
+        // Logout dari panel admin ke /login, sama dengan logout dari situs
+        $this->app->bind(FilamentLogoutResponse::class, LogoutResponse::class);
     }
 
     public function boot(): void

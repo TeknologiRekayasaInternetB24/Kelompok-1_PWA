@@ -28,6 +28,8 @@ Nomor WhatsApp ini nanti dipakai untuk [cek pesanan](cek-pesanan-publik.md) (4 d
 
 ## Keluar
 
+Setelah keluar, semua pengguna (pelanggan, admin, dan owner) diarahkan ke halaman `/login`. Ini berlaku untuk tombol keluar di situs maupun di panel admin.
+
 Keranjang disimpan ke database sebelum sesi ditutup, jadi isinya muncul lagi saat login berikutnya.
 
 ## Akun dinonaktifkan saat sedang login
@@ -40,5 +42,6 @@ Kalau owner mematikan akun (Pelanggan & Staf → Status Akun Aktif), orang itu *
 |---|---|
 | Form & validasi | `app/Http/Requests/RegisterRequest.php`, `LoginRequest.php` |
 | Proses | `app/Http/Controllers/Auth/RegisterController.php`, `LoginController.php` |
+| Arah setelah logout panel | `app/Http/Responses/LogoutResponse.php` |
 | Logout paksa akun nonaktif | `app/Http/Middleware/LogoutInactiveUser.php` |
-| Test | `tests/Feature/RegistrationAndAuthTest.php`, `SecurityHardeningTest.php` |
+| Test | `tests/Feature/RegistrationAndAuthTest.php`, `SecurityHardeningTest.php`, `LogoutRedirectTest.php` |
