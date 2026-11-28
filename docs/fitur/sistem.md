@@ -22,6 +22,17 @@ Tanpa cron, pesanan yang tidak dibayar akan **terus mengunci stok**.
 
 Batas waktunya diatur di [Pengaturan toko](konten-dan-pengaturan.md#pengaturan-toko) (Batas Kedaluwarsa Booking).
 
+## Zona waktu
+
+Aplikasi berjalan di **WIB** (`APP_TIMEZONE=Asia/Jakarta`). "Hari ini" berganti tepat pukul 00.00 WIB, jadi tanggal sewa yang sudah lewat selalu ditolak, termasuk lewat tengah malam.
+
+Instalasi lama yang dulu memakai UTC:
+
+1. Ubah `.env` menjadi `APP_TIMEZONE=Asia/Jakarta`.
+2. Jalankan `php artisan config:clear`, lalu `php artisan migrate`.
+
+Migrasi `2025_01_01_000100` menggeser waktu yang ditulis sistem (dibuat, diverifikasi, kedaluwarsa) +7 jam. Jam mulai/berakhir kode promo dan kolom tanggal tidak digeser, karena sejak awal diisi dalam WIB. Migrasi ini menolak berjalan kalau `.env` masih UTC.
+
 ## Statistik kunjungan
 
 Setiap halaman website yang dibuka tercatat **sekali per pengunjung per hari**, untuk grafik di [dasbor owner](dasbor.md#khusus-owner).

@@ -19,17 +19,18 @@ Branch yang diuji: `features/frontend-camping-vibe`. Branch ini berisi semua PR 
 
 ## Bug yang ditemukan
 
-### 1. Zona waktu masih UTC, jadi "hari ini" salah selama 7 jam setiap malam — **penting, belum diperbaiki**
+### 1. Zona waktu masih UTC, jadi "hari ini" salah selama 7 jam setiap malam — **sudah diperbaiki (PR #8)**
 
 - **Masalah:** di `.env` tertulis `APP_TIMEZONE=UTC`, sedangkan toko memakai WIB (UTC+7). Antara pukul 00.00 dan 07.00 WIB, aplikasi masih menganggap hari ini adalah tanggal kemarin.
 - **Bukti:** pada 29 Nov pukul 00.30 WIB, sewa yang mulai **28 Nov (kemarin)** diterima oleh validasi "tanggal tidak boleh lewat".
 - **Dampak:**
   - Pelanggan online dan kasir walk-in bisa memilih tanggal sewa kemarin.
   - Angka "hari ini" di dasbor dan tanggal di nota bergeser.
-- **Perbaikan yang disarankan:**
-  - Ubah `.env` dan `.env.example` menjadi `APP_TIMEZONE=Asia/Jakarta`.
-  - **Catatan:** waktu yang sudah tersimpan di database (UTC) akan terbaca 7 jam lebih awal. Untuk data uji ini tidak masalah. Kalau sudah ada data asli, perlu dikonversi sekali.
-  - **Belum saya ubah**, karena ini keputusan yang sejak awal menunggu persetujuan kamu.
+- **Dampak lain yang ikut beres:** kode promo yang diatur berakhir pukul 23.59 dulu baru benar-benar berakhir pukul 06.59 WIB keesokan harinya.
+- **Perbaikan:**
+  - Aplikasi memakai `Asia/Jakarta`, baik di `config/app.php`, `.env.example`, `phpunit.xml`, maupun `.env` lokal.
+  - Migrasi `000100` menggeser waktu lama yang ditulis sistem +7 jam. Jam promo yang diketik owner tidak digeser.
+  - Diuji: pukul 00.30 WIB, sewa mulai kemarin sekarang ditolak (`TimezoneTest`).
 
 ### 2. Lokasi toko tertulis "Malang", padahal toko ada di Pacet, Mojokerto — **sudah diperbaiki sebagian**
 
