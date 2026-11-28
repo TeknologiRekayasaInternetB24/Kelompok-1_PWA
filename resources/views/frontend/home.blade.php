@@ -1,65 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Sewa & Beli Alat Camping Terlengkap di Malang')
+@section('title', 'Sewa & Beli Alat Camping di Pacet, Mojokerto')
 
 @section('content')
 <div class="space-y-24">
 
-    <!-- 1. FULL SCREEN HERO SECTION (Bisa Diedit Owner di Admin Panel) -->
-    <section class="relative rounded-[2.5rem] overflow-hidden min-h-[85vh] sm:min-h-[90vh] flex items-center justify-start p-8 sm:p-14 lg:p-24 shadow-2xl border-2 border-[var(--border)] group">
-        
-        <!-- Full-screen Hero Background Image -->
-        <img 
-            src="{{ \App\Models\Setting::get('hero_bg_image', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80') }}" 
-            alt="Hero Background Mountain" 
-            class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000 ease-out"
-        >
-
-        <!-- Dynamic Dark Gradient Vignette for Readability -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#0A140E] via-[#0A140E]/80 to-[#12261A]/40"></div>
-        <div class="absolute inset-0 bg-gradient-to-t from-[#0A140E] via-transparent to-transparent"></div>
-
-        <!-- Mountain Silhouette Line Art Overlay -->
-        <div class="absolute inset-x-0 bottom-0 opacity-20 pointer-events-none flex items-end">
-            <svg class="w-full h-40 sm:h-56 object-cover text-[#93C4A8]" viewBox="0 0 1440 320" fill="currentColor">
-                <path d="M0,192L48,197.3C96,203,192,213,288,197.3C384,181,480,139,576,144C672,149,768,203,864,208C960,213,1056,171,1152,149.3C1248,128,1344,128,1392,128L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-            </svg>
-        </div>
-
-        <!-- Content Overlay -->
-        <div class="relative z-10 max-w-2xl sm:max-w-3xl space-y-6 text-[#F7F4EA]">
-            <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold tracking-wide text-[#93C4A8] shadow-lg">
-                <svg class="w-4 h-4 text-[#62A67F]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 21l9-18 9 18M7.5 12l4.5-4.5 4.5 4.5"></path></svg>
-                <span>{{ \App\Models\Setting::get('hero_badge', 'Perlengkapan Camping Terawat, Bersih & Higienis') }}</span>
-            </div>
-
-            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15] drop-shadow-md">
-                {{ \App\Models\Setting::get('hero_title', 'Jelajahi Puncak Impian Bersama Adzra Camping') }}
-            </h1>
-
-            <p class="text-sm sm:text-base lg:text-lg text-[#C2DDCD] leading-relaxed drop-shadow max-w-2xl">
-                {{ \App\Models\Setting::get('hero_subtitle', 'Pusat persewaan dan penjualan alat outdoor terpercaya di Malang. Tenda waterproof, sleeping bag polar tebal, kompor windproof hingga paket bundle hemat keluarga.') }}
-            </p>
-
-            <div class="flex flex-wrap items-center gap-4 pt-4">
-                <a href="{{ \App\Models\Setting::get('hero_cta_primary_url', '/katalog') }}" class="btn-primary font-bold text-sm sm:text-base py-4 px-8 rounded-2xl shadow-xl transition-all hover:scale-105 inline-flex items-center gap-2.5">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                    <span>{{ \App\Models\Setting::get('hero_cta_primary_text', 'Jelajahi Katalog Lengkap') }}</span>
-                </a>
-
-                <a href="{{ \App\Models\Setting::get('hero_cta_secondary_url', '/paket') }}" class="bg-white/10 hover:bg-white/20 text-[#F7F4EA] border border-white/20 font-bold text-sm sm:text-base py-4 px-8 rounded-2xl backdrop-blur-md transition-all hover:scale-105 inline-flex items-center gap-2.5">
-                    <svg class="w-5 h-5 text-[#93C4A8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                    <span>{{ \App\Models\Setting::get('hero_cta_secondary_text', 'Lihat Paket Promo') }}</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- Scroll down indicator -->
-        <div class="absolute bottom-6 right-8 hidden sm:flex items-center gap-2 text-xs font-semibold text-[#93C4A8]/70 pointer-events-none">
-            <span>Scroll untuk eksplorasi</span>
-            <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
-        </div>
-    </section>
+    @include('frontend.partials.hero')
 
     <!-- 2. PROMO SPESIAL (FLUID HORIZONTAL GALLERY CAROUSEL) -->
     @if(isset($promotions) && $promotions->isNotEmpty())

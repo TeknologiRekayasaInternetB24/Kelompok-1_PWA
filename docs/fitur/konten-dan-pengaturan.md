@@ -24,6 +24,7 @@ Menu: **Pengaturan Sistem → Konfigurasi Toko & Hero**. **Khusus owner.**
 |---|---|---|
 | **Hero beranda** | Badge, judul, subjudul, URL foto latar, teks dan link dua tombol | Bagian atas beranda |
 | **Identitas toko** | Nama, nomor WhatsApp admin, telepon, alamat | Footer dan tombol WhatsApp setelah checkout |
+| **Sosial media** | Link Instagram, TikTok, Facebook (harus `https://`) | Kolom "Ikuti Kami" di footer. Yang kosong tidak tampil; WhatsApp dan Google Maps selalu tampil. |
 | | **Batas kedaluwarsa booking** (jam, bawaan 6) | Batas waktu verifikasi pembayaran |
 | **Rekening & pembayaran** | Info rekening bank, URL gambar QRIS | Halaman checkout |
 | **S&K & keamanan** | Teks syarat & ketentuan sewa | Popup persetujuan di keranjang sebelum checkout sewa |

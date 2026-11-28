@@ -7,9 +7,21 @@ Halaman publik untuk melihat barang. Bisa dibuka tanpa login.
 Isinya, dari atas:
 
 1. **Hero:** judul, subjudul, foto latar, dan dua tombol. Teksnya diatur owner di [Pengaturan toko](konten-dan-pengaturan.md#pengaturan-toko).
+   - Suasana malam di perkemahan: foto digelapkan di sisi teks, cahaya api unggun yang berkedip pelan, dan siluet hutan pinus di bawah.
+   - Di bawah tombol ada info jam buka, link lokasi toko, dan "Pesan online, ambil di toko".
+   - Foto bawaan: dari dalam tenda menghadap hutan. Toko yang masih memakai foto bawaan lama (pegunungan) otomatis diganti oleh migrasi `2025_01_01_000090`. Foto pilihan owner tidak disentuh.
 2. **Banner promo** yang aktif, urut menurut "Urutan Tampil". Diatur di [Banner promo](konten-dan-pengaturan.md#banner-promo).
 3. **Barang populer:** 8 barang aktif.
-4. **Ulasan Google:** dibaca dari `google_maps_reviews_scraped.json` di root proyek dan disimpan di cache selama 1 hari. Setelah file itu diganti, jalankan `php artisan cache:clear` supaya ulasan baru langsung tampil.
+4. **Ulasan Google:** carousel yang **bergeser sendiri tiap 5 detik**. Berhenti saat kursor atau fokus keyboard ada di carousel, saat tab browser tidak terlihat, dan saat tombol jeda ditekan. Pengguna yang memilih "kurangi animasi" di perangkatnya melihat carousel diam. Ulasan dibaca dari `google_maps_reviews_scraped.json` di root proyek dan disimpan di cache selama 1 hari. Setelah file itu diganti, jalankan `php artisan cache:clear` supaya ulasan baru langsung tampil.
+
+## Layar muat (semua halaman)
+
+- Saat pindah halaman (klik link atau kirim form), layar muat bergambar tenda langsung muncul.
+- Saat halaman dibuka, layar muat hanya muncul kalau pemuatan lebih dari 0,25 detik, jadi halaman yang cepat tidak berkedip.
+- Tidak muncul untuk link yang dibuka di tab baru (Ctrl+klik), link unduhan, dan link ke bagian lain di halaman yang sama.
+- Pengaman: hilang sendiri paling lama setelah 8 detik.
+
+Kode: `resources/views/partials/loading_skeleton.blade.php` dan bagian "Layar muat" di `resources/js/app.js`.
 
 ## Katalog (`/katalog`)
 

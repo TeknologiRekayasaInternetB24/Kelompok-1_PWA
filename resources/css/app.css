@@ -272,3 +272,45 @@
 .btn-ghost:hover {
   background-color: var(--surface-muted);
 }
+
+/* HERO: cahaya api unggun yang berkedip pelan */
+.hero-campfire-glow {
+  background: radial-gradient(circle at center, rgba(251, 146, 60, 0.42) 0%, rgba(245, 158, 11, 0.18) 32%, rgba(120, 53, 15, 0) 68%);
+  mix-blend-mode: screen;
+  animation: campfireFlicker 3.2s ease-in-out infinite;
+}
+
+@keyframes campfireFlicker {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  22% { opacity: 1; transform: scale(1.03); }
+  41% { opacity: 0.74; transform: scale(0.99); }
+  63% { opacity: 0.95; transform: scale(1.02); }
+  81% { opacity: 0.8; transform: scale(1); }
+}
+
+/* LOADING SCREEN
+   Saat halaman baru dibuka, layar muat baru muncul kalau pemuatan > 250 ms,
+   jadi halaman yang cepat tidak berkedip. Pengaman: hilang sendiri setelah 8 detik
+   walaupun JavaScript gagal. */
+#page-loading-skeleton.is-booting {
+  animation: loaderBootIn 0.2s ease-out 0.25s both, loaderBootOut 0.3s ease-in 8s forwards;
+}
+
+@keyframes loaderBootIn {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+
+@keyframes loaderBootOut {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-campfire-glow,
+  .anim-tent-pitch,
+  .anim-tent-rope,
+  .anim-tent-peg,
+  .skeleton-shimmer::after {
+    animation: none;
+  }
+}

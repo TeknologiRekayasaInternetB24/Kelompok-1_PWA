@@ -222,26 +222,36 @@
                     </ul>
                 </div>
 
-                <!-- Col 3: Keamanan & Privasi -->
+                <!-- Col 3: Sosial Media (alamat diatur owner di Pengaturan Toko) -->
+                @php
+                    $socials = array_filter([
+                        'Instagram' => \App\Models\Setting::get('social_instagram'),
+                        'TikTok' => \App\Models\Setting::get('social_tiktok'),
+                        'Facebook' => \App\Models\Setting::get('social_facebook'),
+                        'WhatsApp' => 'https://wa.me/'.\App\Models\Setting::get('whatsapp_number', '6281234567890'),
+                        'Google Maps' => 'https://maps.app.goo.gl/iHFoPnoTwf9URnJJ7',
+                    ]);
+                    $socialIcons = [
+                        'Instagram' => '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>',
+                        'TikTok' => '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/>',
+                        'Facebook' => '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8.5a.5.5 0 0 1 .5-.5Z"/>',
+                        'WhatsApp' => '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7L4 20Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5Z"/>',
+                        'Google Maps' => '<path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+                    ];
+                @endphp
                 <div>
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--text)] mb-3">Keamanan &amp; Privasi</h4>
-                    <ul class="space-y-2 text-xs font-medium text-[var(--text-muted)]">
-                        <li class="flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[var(--secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                            <span>KTP Diunggah Mandiri saat Ambil</span>
-                        </li>
-                        <li class="flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[var(--secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Data Terenkripsi &amp; Dihapus Otomatis</span>
-                        </li>
-                        <li class="flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[var(--secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Sesuai Regulasi Privasi UU PDP</span>
-                        </li>
-                        <li class="flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[var(--secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                            <span>Pembayaran Aman Transfer / QRIS</span>
-                        </li>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--text)] mb-3">Ikuti Kami</h4>
+                    <ul class="space-y-2.5 text-xs font-medium text-[var(--text-muted)]">
+                        @foreach($socials as $name => $url)
+                            <li>
+                                <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-2.5 hover:text-[var(--primary)] transition-colors">
+                                    <span class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text)] group-hover:border-[var(--primary)] group-hover:text-[var(--primary)] transition-colors">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $socialIcons[$name] !!}</svg>
+                                    </span>
+                                    <span>{{ $name }}</span>
+                                </a>
+                            </li>
+                        @endforeach
                     </ul>
                 </div>
 

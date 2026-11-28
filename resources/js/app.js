@@ -225,48 +225,92 @@ document.addEventListener('DOMContentLoaded', () => {
     revealElements.forEach(el => observer.observe(el));
 });
 
-// Loading Skeleton Screen & 3D Mini Tent Pitching Controller
-function showPageLoadingSkeleton() {
-    const skeleton = document.getElementById('page-loading-skeleton');
-    const card = document.getElementById('loading-card');
-    if (skeleton && card) {
-        skeleton.classList.remove('opacity-0', 'pointer-events-none');
-        skeleton.classList.add('opacity-100');
-        card.classList.remove('scale-95');
-        card.classList.add('scale-100');
-    }
+// Layar muat untuk semua halaman (markup: resources/views/partials/loading_skeleton.blade.php)
+const LOADER_FAILSAFE_MS = 8000;
+let loaderFailsafe = null;
+
+function getLoader() {
+    return document.getElementById('page-loading-skeleton');
 }
 
-function hidePageLoadingSkeleton() {
-    const skeleton = document.getElementById('page-loading-skeleton');
-    const card = document.getElementById('loading-card');
-    if (skeleton && card) {
-        skeleton.classList.remove('opacity-100');
-        skeleton.classList.add('opacity-0', 'pointer-events-none');
-        card.classList.remove('scale-100');
-        card.classList.add('scale-95');
-    }
+function showPageLoader() {
+    const loader = getLoader();
+    if (!loader) return;
+
+    loader.classList.remove('is-booting', 'opacity-0', 'pointer-events-none');
+    loader.classList.add('opacity-100');
+
+    // Unduhan file atau navigasi yang dibatalkan tidak memicu halaman baru: jangan sampai macet.
+    clearTimeout(loaderFailsafe);
+    loaderFailsafe = setTimeout(hidePageLoader, LOADER_FAILSAFE_MS);
 }
 
-// Tangkap klik link navigasi internal untuk menampilkan skeleton & animasi tenda mendirikan seketika
+function hidePageLoader() {
+    const loader = getLoader();
+    if (!loader) return;
+
+    clearTimeout(loaderFailsafe);
+
+    // Mulai memudar dari opacity yang sedang tampil (animasi boot bisa masih berjalan).
+    loader.style.opacity = getComputedStyle(loader).opacity;
+    loader.classList.remove('is-booting', 'opacity-100');
+    loader.classList.add('opacity-0', 'pointer-events-none');
+    void loader.offsetWidth;
+    loader.style.opacity = '';
+}
+
+window.showPageLoader = showPageLoader;
+window.hidePageLoader = hidePageLoader;
+
+function isPlainLeftClick(e) {
+    return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+}
+
+// Pindah halaman lewat link internal
 document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || !isPlainLeftClick(e)) return;
+
     const anchor = e.target.closest('a[href]');
-    if (!anchor || anchor.target === '_blank' || anchor.getAttribute('href').startsWith('#') || anchor.getAttribute('href').startsWith('javascript:')) {
+    if (!anchor || anchor.hasAttribute('download') || anchor.dataset.noLoader !== undefined) return;
+    if (anchor.target && anchor.target !== '_self') return;
+
+    const href = anchor.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+    let url;
+    try {
+        url = new URL(anchor.href, window.location.href);
+    } catch (err) {
         return;
     }
+    if (url.origin !== window.location.origin) return;
+    // Link ke bagian lain di halaman yang sama
+    if (url.pathname === window.location.pathname && url.search === window.location.search) return;
 
-    try {
-        const url = new URL(anchor.href, window.location.origin);
-        if (url.origin === window.location.origin && url.pathname !== window.location.pathname) {
-            showPageLoadingSkeleton();
-        }
-    } catch (err) {}
+    showPageLoader();
 });
 
-// Sembunyikan saat halaman selesai dimuat atau dipulihkan dari cache (pageshow / BFCache)
-window.addEventListener('pageshow', () => {
-    hidePageLoadingSkeleton();
+// Kirim form biasa (bukan form Livewire/Alpine yang mencegah submit bawaan)
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    if (form.method === 'dialog' || (form.target && form.target !== '_self') || form.dataset.noLoader !== undefined) return;
+
+    showPageLoader();
 });
-window.addEventListener('load', () => {
-    hidePageLoadingSkeleton();
+
+// Halaman siap: tunggu gambar (event load), tapi paling lama 4 detik setelah HTML siap.
+let pageReady = false;
+function markPageReady() {
+    if (pageReady) return;
+    pageReady = true;
+    hidePageLoader();
+}
+
+window.addEventListener('load', markPageReady);
+document.addEventListener('DOMContentLoaded', () => setTimeout(markPageReady, 4000));
+
+// Kembali lewat tombol Back (halaman dipulihkan dari BFCache): sembunyikan lagi.
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) hidePageLoader();
 });

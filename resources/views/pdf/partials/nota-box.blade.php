@@ -20,7 +20,7 @@
         <tr>
             <td style="width: 65%;">
                 <div class="brand-title">ADZRA CAMPING EQUIPMENT</div>
-                <div class="brand-sub">Persewaan & Penjualan Alat Camping Outdoor Malang | Telp/WA: {{ \App\Models\Setting::get('whatsapp_number') }}</div>
+                <div class="brand-sub">Persewaan & Penjualan Alat Camping Outdoor | Telp/WA: {{ \App\Models\Setting::get('whatsapp_number') }}</div>
                 <div style="font-size: 9px; color: #555; margin-top: 2px;">{{ \App\Models\Setting::get('store_address') }}</div>
             </td>
             <td style="width: 35%; text-align: right;">

@@ -14,20 +14,42 @@
         ];
     @endphp
 
-    <section class="space-y-8 reveal-on-scroll" x-data="{
+    {{-- Carousel bergeser sendiri tiap 5 detik. Berhenti saat kursor/fokus ada di carousel,
+         saat tab tidak terlihat, dan tidak berjalan untuk pengguna "kurangi animasi". --}}
+    <section class="space-y-8 reveal-on-scroll" aria-roledescription="carousel" aria-label="Ulasan pelanggan di Google Maps" x-data="{
         currentSlide: 0,
         totalCards: {{ count($reviews) }},
-        perPage: window.innerWidth < 768 ? 1 : (window.innerWidth < 1024 ? 2 : 3),
+        perPage: 1,
+        playing: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        hovering: false,
+        timer: null,
         get maxSlide() {
             return Math.max(0, this.totalCards - this.perPage);
+        },
+        get canSlide() {
+            return this.maxSlide > 0;
+        },
+        measure() {
+            this.perPage = window.innerWidth < 640 ? 1 : (window.innerWidth < 1024 ? 2 : 3);
+            this.currentSlide = Math.min(this.currentSlide, this.maxSlide);
         },
         next() {
             this.currentSlide = (this.currentSlide >= this.maxSlide) ? 0 : this.currentSlide + 1;
         },
         prev() {
             this.currentSlide = (this.currentSlide <= 0) ? this.maxSlide : this.currentSlide - 1;
+        },
+        tick() {
+            if (this.playing && !this.hovering && !document.hidden && this.canSlide) this.next();
+        },
+        init() {
+            this.measure();
+            this.timer = setInterval(() => this.tick(), 5000);
+        },
+        destroy() {
+            clearInterval(this.timer);
         }
-    }">
+    }" @resize.window.debounce.150ms="measure()" @mouseenter="hovering = true" @mouseleave="hovering = false" @focusin="hovering = true" @focusout="hovering = $el.contains($event.relatedTarget)">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
                 <div class="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -43,7 +65,7 @@
                     </span>
                     <a href="https://maps.app.goo.gl/iHFoPnoTwf9URnJJ7" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-3 py-1 rounded-full border border-amber-300 dark:border-amber-800 hover:bg-amber-100 transition-colors">
                         <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                        <span>Rating 5.0 Bintang ({{ count($reviews) }}+ Ulasan)</span>
+                        <span>Rating {{ number_format(collect($reviews)->avg(fn ($r) => $r['rating'] ?? 5), 1, ',', '.') }} dari {{ count($reviews) }} ulasan</span>
                     </a>
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Kata Pelanggan di Google Maps</h2>
@@ -56,11 +78,15 @@
                     <span>Lihat di Google Maps</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                 </a>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" @click="prev()" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Sebelumnya">
+                <div class="flex items-center gap-1.5" x-show="canSlide">
+                    <button type="button" @click="playing = !playing" :aria-label="playing ? 'Jeda geser otomatis' : 'Putar geser otomatis'" :title="playing ? 'Jeda geser otomatis' : 'Putar geser otomatis'" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95">
+                        <svg x-show="playing" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+                        <svg x-show="!playing" x-cloak class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    </button>
+                    <button type="button" @click="prev()" aria-label="Ulasan sebelumnya" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Sebelumnya">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
-                    <button type="button" @click="next()" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Berikutnya">
+                    <button type="button" @click="next()" aria-label="Ulasan berikutnya" class="p-2.5 rounded-xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Berikutnya">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
@@ -69,12 +95,15 @@
 
         <!-- Carousel Slider Track with Real Customer Photos & Direct Link Per Review -->
         <div class="overflow-hidden relative">
-            <div 
-                class="flex transition-transform duration-500 ease-out gap-6"
-                :style="'transform: translateX(-' + (currentSlide * (100 / perPage)) + '%)'"
+            <div
+                class="flex transition-transform duration-500 ease-out gap-6 motion-reduce:transition-none"
+                :style="'transform: translateX(calc(-' + currentSlide + ' * (100% + 1.5rem) / ' + perPage + '))'"
+                :aria-live="playing ? 'off' : 'polite'"
             >
                 @foreach($reviews as $rev)
-                    <div class="shrink-0 w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] bg-white dark:bg-[#12261A] p-5 sm:p-6 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-4 flex flex-col justify-between hover:border-[var(--primary)] transition-all group">
+                    <div role="group" aria-roledescription="slide" aria-label="Ulasan {{ $loop->iteration }} dari {{ count($reviews) }}"
+                         :inert="{{ $loop->index }} < currentSlide || {{ $loop->index }} >= currentSlide + perPage"
+                         class="shrink-0 w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] bg-white dark:bg-[#12261A] p-5 sm:p-6 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-4 flex flex-col justify-between hover:border-[var(--primary)] transition-all group">
                         
                         <!-- Top Review Head -->
                         <div class="space-y-3">

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Setting;
+use App\Support\HeroDefaults;
 use App\Rules\SafeLink;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -47,12 +48,15 @@ class ManageSettings extends Page implements HasForms
             'expire_hours' => Setting::get('expire_hours', 6),
             'terms_and_conditions' => Setting::get('terms_and_conditions'),
             'image_domains' => Setting::get('image_domains'),
+            'social_instagram' => Setting::get('social_instagram'),
+            'social_tiktok' => Setting::get('social_tiktok'),
+            'social_facebook' => Setting::get('social_facebook'),
 
             // Hero Section Settings (Dikelola oleh Owner)
-            'hero_badge' => Setting::get('hero_badge', 'Perlengkapan Camping Terawat, Bersih & Higienis'),
-            'hero_title' => Setting::get('hero_title', 'Jelajahi Puncak Impian Bersama Adzra Camping'),
-            'hero_subtitle' => Setting::get('hero_subtitle', 'Pusat persewaan dan penjualan alat outdoor terpercaya di Malang. Tenda waterproof, sleeping bag polar tebal, kompor windproof hingga paket bundle hemat keluarga. Booking online praktis, stok akurat realtime, dan tanpa ribet.'),
-            'hero_bg_image' => Setting::get('hero_bg_image', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80'),
+            'hero_badge' => Setting::get('hero_badge', HeroDefaults::BADGE),
+            'hero_title' => Setting::get('hero_title', HeroDefaults::TITLE),
+            'hero_subtitle' => Setting::get('hero_subtitle', HeroDefaults::SUBTITLE),
+            'hero_bg_image' => Setting::get('hero_bg_image', HeroDefaults::IMAGE),
             'hero_cta_primary_text' => Setting::get('hero_cta_primary_text', 'Sewa Alat Sekarang'),
             'hero_cta_primary_url' => Setting::get('hero_cta_primary_url', '/katalog?type=rental'),
             'hero_cta_secondary_text' => Setting::get('hero_cta_secondary_text', 'Lihat Paket Bundle'),
@@ -125,6 +129,23 @@ class ManageSettings extends Page implements HasForms
                             ->rows(2)
                             ->label('Alamat Fisik Toko'),
                     ])->columns(2),
+
+                Forms\Components\Section::make('Sosial Media')
+                    ->description('Tampil sebagai ikon di footer website. Kosongkan yang tidak dipakai.')
+                    ->schema([
+                        Forms\Components\TextInput::make('social_instagram')
+                            ->label('Instagram')
+                            ->placeholder('https://instagram.com/adzracamping')
+                            ->url()->rule('starts_with:https://')->maxLength(255),
+                        Forms\Components\TextInput::make('social_tiktok')
+                            ->label('TikTok')
+                            ->placeholder('https://tiktok.com/@adzracamping')
+                            ->url()->rule('starts_with:https://')->maxLength(255),
+                        Forms\Components\TextInput::make('social_facebook')
+                            ->label('Facebook')
+                            ->placeholder('https://facebook.com/adzracamping')
+                            ->url()->rule('starts_with:https://')->maxLength(255),
+                    ])->columns(3),
 
                 Forms\Components\Section::make('Rekening & Pembayaran Manual')
                     ->schema([
