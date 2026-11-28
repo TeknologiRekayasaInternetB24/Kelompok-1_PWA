@@ -61,7 +61,8 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            // Tanpa ->login(): staf masuk lewat /login toko (satu halaman login).
+            // Tamu yang membuka /admin otomatis diarahkan ke route('login').
             ->brandName('Adzra Camping')
             ->font('Plus Jakarta Sans')
             ->viteTheme('resources/css/filament/admin/theme.css')

@@ -21,7 +21,7 @@ class TrackOrderRequest extends FormRequest
         return [
             'order_no' => ['required', 'string', 'max:32', 'regex:/^[A-Z0-9-]+$/'],
             'phone_last_4' => ['required', 'digits:4'],
-            'captcha_answer' => ['required', 'integer'],
+            'form_token' => ['required', 'string', 'max:1000'],
         ];
     }
 
@@ -32,7 +32,7 @@ class TrackOrderRequest extends FormRequest
             'order_no.regex' => 'Format nomor order tidak valid.',
             'phone_last_4.required' => '4 digit terakhir nomor HP wajib diisi.',
             'phone_last_4.digits' => 'Nomor HP harus tepat 4 digit angka.',
-            'captcha_answer.required' => 'Verifikasi keamanan wajib diisi.',
+            'form_token.required' => 'Muat ulang halaman, lalu coba lagi.',
         ];
     }
 }

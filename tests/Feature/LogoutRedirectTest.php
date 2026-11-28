@@ -26,4 +26,10 @@ class LogoutRedirectTest extends TestCase
             ->assertRedirect(route('login'));
         $this->assertGuest();
     }
+
+    public function test_admin_has_no_separate_login_page(): void
+    {
+        $this->get('/admin/login')->assertNotFound();
+        $this->get('/admin')->assertRedirect(route('login'));
+    }
 }

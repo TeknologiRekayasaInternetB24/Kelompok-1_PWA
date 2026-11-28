@@ -21,6 +21,7 @@ Nomor WhatsApp ini nanti dipakai untuk [cek pesanan](cek-pesanan-publik.md) (4 d
 ## Masuk (`/login`)
 
 - Setelah login, **pelanggan** diarahkan ke beranda dan **owner/admin** ke panel `/admin`.
+- Ini satu-satunya halaman login. Halaman `/admin/login` tidak ada lagi; membuka `/admin` tanpa login langsung diarahkan ke `/login`.
 - Keranjang yang tersimpan dari sesi sebelumnya dipulihkan dan digabung dengan keranjang saat ini.
 - Akun yang dinonaktifkan owner tidak bisa login.
 

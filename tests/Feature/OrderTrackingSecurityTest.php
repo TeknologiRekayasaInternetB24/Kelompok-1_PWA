@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 class OrderTrackingSecurityTest extends TestCase
@@ -23,29 +24,47 @@ class OrderTrackingSecurityTest extends TestCase
         ]);
     }
 
-    private function captcha(): int
+    /** Token form yang dibuka beberapa detik lalu, seperti manusia mengisi form. */
+    private function token(int $secondsAgo = 10): string
     {
-        return (int) session('tracking_num1') + (int) session('tracking_num2');
+        return Crypt::encryptString((string) now()->subSeconds($secondsAgo)->timestamp);
     }
 
-    public function test_tracking_requires_math_captcha_verification(): void
+    public function test_page_has_no_visible_captcha(): void
+    {
+        $this->get(route('cek-pesanan'))
+            ->assertOk()
+            ->assertSee('name="form_token"', false)
+            ->assertDontSee('Verifikasi Keamanan');
+    }
+
+    public function test_human_submission_finds_order(): void
     {
         $order = $this->makeOrder();
-        $this->get(route('cek-pesanan'));
 
-        // Jawaban salah → ditolak, dan challenge diganti
-        $this->post(route('cek-pesanan.search'), [
-            'order_no' => $order->order_no,
-            'phone_last_4' => '1234',
-            'captcha_answer' => 999,
-        ])->assertSessionHas('error');
-
-        // Jawaban benar (challenge baru) → berhasil
         $this->post(route('cek-pesanan.search'), [
             'order_no' => strtolower($order->order_no),
             'phone_last_4' => '1234',
-            'captcha_answer' => $this->captcha(),
+            'form_token' => $this->token(),
         ])->assertOk()->assertSee($order->order_no);
+    }
+
+    public function test_bots_are_rejected_before_lookup(): void
+    {
+        $order = $this->makeOrder();
+        $valid = ['order_no' => $order->order_no, 'phone_last_4' => '1234'];
+
+        // Field jebakan terisi
+        $this->post(route('cek-pesanan.search'), $valid + ['form_token' => $this->token(), 'website' => 'http://spam.test'])
+            ->assertSessionHas('error');
+        // Dikirim terlalu cepat setelah form dibuka
+        $this->post(route('cek-pesanan.search'), $valid + ['form_token' => $this->token(0)])
+            ->assertSessionHas('error');
+        // Token palsu atau tidak ada
+        $this->post(route('cek-pesanan.search'), $valid + ['form_token' => 'palsu'])
+            ->assertSessionHas('error');
+        $this->post(route('cek-pesanan.search'), $valid)
+            ->assertSessionHasErrors('form_token');
     }
 
     public function test_like_wildcards_cannot_bypass_phone_check(): void
@@ -53,11 +72,10 @@ class OrderTrackingSecurityTest extends TestCase
         $order = $this->makeOrder();
 
         foreach (['%%%%', '____', '%234'] as $payload) {
-            $this->get(route('cek-pesanan'));
             $this->post(route('cek-pesanan.search'), [
                 'order_no' => $order->order_no,
                 'phone_last_4' => $payload,
-                'captcha_answer' => $this->captcha(),
+                'form_token' => $this->token(),
             ])->assertSessionHasErrors('phone_last_4');
         }
     }
@@ -65,12 +83,11 @@ class OrderTrackingSecurityTest extends TestCase
     public function test_wrong_last_four_digits_is_rejected(): void
     {
         $order = $this->makeOrder();
-        $this->get(route('cek-pesanan'));
 
         $this->post(route('cek-pesanan.search'), [
             'order_no' => $order->order_no,
             'phone_last_4' => '9999',
-            'captcha_answer' => $this->captcha(),
+            'form_token' => $this->token(),
         ])->assertSessionHas('error');
     }
 }

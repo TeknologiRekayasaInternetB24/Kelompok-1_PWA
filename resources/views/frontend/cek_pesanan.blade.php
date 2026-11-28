@@ -9,11 +9,11 @@
         <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Pelacakan Cepat</span>
         <h1 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Lacak Status Pesanan</h1>
         <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-            Masukkan nomor order, 4 digit terakhir nomor HP, dan selesaikan verifikasi keamanan untuk melacak status pesanan secara langsung.
+            Masukkan nomor order dan 4 digit terakhir nomor HP yang dipakai saat memesan.
         </p>
     </div>
 
-    <!-- Tracking Form dengan Verifikasi Keamanan -->
+    <!-- Form lacak pesanan -->
     <form method="POST" action="{{ route('cek-pesanan.search') }}" class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
         @csrf
         
@@ -44,26 +44,23 @@
             <p class="text-[10px] text-[var(--text-muted)]">4 digit paling belakang dari nomor HP yang didaftarkan saat pemesanan.</p>
         </div>
 
-        <!-- VERIFIKASI KEAMANAN (ANTI-BOT / MATH CAPTCHA) -->
-        @php
-            $num1 = session('tracking_num1', rand(2, 9));
-            $num2 = session('tracking_num2', rand(2, 9));
-        @endphp
-        <div class="p-4 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-2">
-            <label class="block text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-                <svg class="w-4 h-4 text-[var(--primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                <span>Verifikasi Keamanan: Berapa {{ $num1 }} + {{ $num2 }}? <span class="text-red-500">*</span></span>
-            </label>
-            <div class="flex items-center gap-3">
-                <input type="number" name="captcha_answer" placeholder="Hasil penjumlahan" required class="w-full text-xs sm:text-sm p-3 rounded-xl border-2 border-[var(--border)] bg-white dark:bg-[#12261A] text-[var(--text)] font-mono font-bold focus:ring-2 focus:ring-[var(--focus-ring)] focus:border-[var(--primary)]">
-            </div>
-            <span class="text-[10px] text-[var(--text-muted)]">Konfirmasikan bahwa Anda adalah manusia untuk mencegah penyalahgunaan data.</span>
+        {{-- Penyaring bot tanpa captcha: field jebakan (disembunyikan dari manusia dan pembaca layar)
+             + token waktu terenkripsi. Lihat OrderTrackingController. --}}
+        <input type="hidden" name="form_token" value="{{ $formToken }}">
+        <div class="hidden" aria-hidden="true">
+            <label for="website">Jangan diisi</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
         </div>
 
         <button type="submit" class="btn-primary w-full py-3.5 rounded-xl font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-2 transition-transform active:scale-95">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <span>Verifikasi &amp; Lacak Pesanan</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <span>Lacak pesanan</span>
         </button>
+
+        <p class="flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            <span>Alamat dan data KTP tidak pernah ditampilkan di halaman ini.</span>
+        </p>
     </form>
 
     <!-- Hasil Pencarian jika ada -->
