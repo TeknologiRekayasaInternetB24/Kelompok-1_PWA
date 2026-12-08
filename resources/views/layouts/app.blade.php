@@ -18,9 +18,10 @@
     <meta property="og:title" content="@yield('title', 'Sewa & Beli Alat Camping di Pacet')">
     <meta property="og:description" content="@yield('description', 'Sewa dan beli alat camping di Pacet, Mojokerto: tenda, sleeping bag, kompor, dan paket keluarga. Pesan online, bayar penuh atau DP 50%, ambil di toko.')">
     <meta property="og:url" content="{{ url()->current() }}">
-    @hasSection('og_image')
-        <meta property="og:image" content="@yield('og_image')">
-    @endif
+    <meta property="og:image" content="@hasSection('og_image')@yield('og_image')@else{{ asset('images/brand/logo-512.png') }}@endif">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon-32.png') }}" sizes="32x32">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
     
     <!-- Script pencegah flash warna tema & cookie consent -->
     <script>
@@ -56,16 +57,10 @@
                 <!-- Brand / Logo -->
                 <div class="flex items-center gap-3">
                     <a href="{{ route('home') }}" class="flex items-center gap-2.5 sm:gap-3 group">
-                        <!-- Shield Outdoor Mountain Icon -->
-                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-adzra-900 to-adzra-700 flex items-center justify-center text-adzra-cream shadow-md border border-[var(--border)] group-hover:scale-105 transition-transform">
-                            <svg class="w-5 h-5 sm:w-6 sm:h-6 text-adzra-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 21l9-18 9 18M7.5 12l4.5-4.5 4.5 4.5"></path>
-                            </svg>
-                        </div>
-                        <div>
-                            <span class="block text-base sm:text-lg font-black tracking-tight text-[var(--text)] group-hover:text-[var(--primary)] transition-colors leading-none">ADZRA</span>
-                            <span class="hidden sm:block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Camping Equipment</span>
-                        </div>
+                        <img src="{{ asset('images/brand/logo.png') }}" alt="" width="244" height="256" class="h-9 w-auto sm:h-11 group-hover:scale-105 transition-transform">
+                        <span class="sr-only">Adzra Camping Equipment</span>
+                        <img src="{{ asset('images/brand/wordmark.png') }}" alt="" width="445" height="96" class="h-7 sm:h-8 w-auto dark:hidden" aria-hidden="true">
+                        <img src="{{ asset('images/brand/wordmark-light.png') }}" alt="" width="445" height="96" class="h-7 sm:h-8 w-auto hidden dark:block" aria-hidden="true">
                     </a>
                 </div>
 
@@ -216,10 +211,9 @@
                 <!-- Col 1: Brand Info -->
                 <div class="md:col-span-1 space-y-3">
                     <div class="flex items-center gap-3 mb-2">
-                        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] flex items-center justify-center text-[var(--on-primary)] shadow-sm">
-                            <svg class="w-5 h-5 text-adzra-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 21l9-18 9 18M7.5 12l4.5-4.5 4.5 4.5"></path></svg>
-                        </div>
-                        <span class="font-extrabold text-lg tracking-tight">ADZRA CAMPING</span>
+                        <img src="{{ asset('images/brand/logo.png') }}" alt="Logo Adzra Camping Equipment" width="244" height="256" class="h-14 w-auto">
+                        <img src="{{ asset('images/brand/wordmark.png') }}" alt="" width="445" height="96" class="h-7 w-auto dark:hidden" aria-hidden="true">
+                        <img src="{{ asset('images/brand/wordmark-light.png') }}" alt="" width="445" height="96" class="h-7 w-auto hidden dark:block" aria-hidden="true">
                     </div>
                     <p class="text-xs leading-relaxed text-[var(--text-muted)]">
                         Sewa dan jual alat camping di Pacet, Mojokerto, Jawa Timur.

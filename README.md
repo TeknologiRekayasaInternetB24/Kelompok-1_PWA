@@ -10,7 +10,6 @@ Website sewa dan jual alat camping. Pelanggan memesan dan membayar online, lalu 
 - [PRD](PRD.md): kebutuhan produk
 - [ERD](ERD.md): struktur database
 - [Dokumentasi teknis](dokumentasi.md): arsitektur, audit, checklist production
-- [Status pengerjaan](dokumentasiv1.md): yang sudah dan belum dikerjakan
 
 ## Instalasi
 

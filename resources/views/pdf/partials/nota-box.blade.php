@@ -19,6 +19,7 @@
     <table class="header-table">
         <tr>
             <td style="width: 65%;">
+                <img src="{{ public_path('images/brand/logo-nota.png') }}" alt="" style="height: 44px; float: left; margin-right: 8px;">
                 <div class="brand-title">ADZRA CAMPING EQUIPMENT</div>
                 <div class="brand-sub">Persewaan & Penjualan Alat Camping Outdoor | Telp/WA: {{ \App\Models\Setting::get('whatsapp_number') }}</div>
                 <div style="font-size: 9px; color: #555; margin-top: 2px;">{{ \App\Models\Setting::get('store_address') }}</div>

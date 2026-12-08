@@ -1,7 +1,7 @@
 # Dokumentasi Teknis — Adzra Camping Equipment
 
 > Diperbarui 27 November 2026, setelah perbaikan backend tahap 1, audit ulang (ponytail-audit + laravel-best-practices), dan perubahan akses pengeluaran untuk admin/kasir.
-> Ringkasan apa yang **sudah** dan **belum** dikerjakan: lihat [`dokumentasiv1.md`](dokumentasiv1.md).
+
 >
 > | | Audit awal | Sekarang |
 > |---|---|---|

@@ -30,3 +30,15 @@ yarn-error.log
 /authentic_reviews.json
 /google_thread.html
 /rev1.html
+
+# Alat AI lokal (bukan bagian aplikasi)
+/.agents
+/.claude
+/skills-lock.json
+/anti-slop
+/dok1.md
+/dokumentasiv1.md
+/dokumentasiv2.md
+/dokumentasiv3.md
+/skill-saya.md
+/adzra-ui-ux-brief.md

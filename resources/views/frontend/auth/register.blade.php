@@ -8,9 +8,7 @@
 
     <!-- Header & Brand Icon -->
     <div class="text-center space-y-2">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-adzra-900 to-adzra-700 flex items-center justify-center text-white mx-auto shadow-lg border-2 border-[var(--border)]">
-            <svg class="w-7 h-7 text-adzra-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
-        </div>
+        <a href="{{ route('home') }}" class="inline-block"><img src="{{ asset('images/brand/logo.png') }}" alt="Adzra Camping Equipment" width="244" height="256" class="h-20 w-auto mx-auto"></a>
         <h1 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Buat Akun Pelanggan</h1>
         <p class="text-xs text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
             Dengan akun, Anda bisa menyimpan keranjang, memesan sewa, dan melihat semua pesanan di satu tempat.

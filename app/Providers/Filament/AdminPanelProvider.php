@@ -64,6 +64,10 @@ class AdminPanelProvider extends PanelProvider
             // Tanpa ->login(): staf masuk lewat /login toko (satu halaman login).
             // Tamu yang membuka /admin otomatis diarahkan ke route('login').
             ->brandName('Adzra Camping')
+            ->brandLogo(asset('images/brand/wordmark.png'))
+            ->darkModeBrandLogo(asset('images/brand/wordmark-light.png'))
+            ->brandLogoHeight('2rem')
+            ->favicon(asset('images/brand/favicon-32.png'))
             ->font('Nunito')
             ->viteTheme('resources/css/filament/admin/theme.css', 'build-admin')
             // Hijau Adzra = merek & aksi utama. Status punya warna sendiri, selalu

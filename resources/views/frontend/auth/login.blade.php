@@ -8,9 +8,7 @@
 
     <!-- Header & Brand Icon -->
     <div class="text-center space-y-2">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-adzra-900 to-adzra-700 flex items-center justify-center text-white mx-auto shadow-lg border-2 border-[var(--border)]">
-            <svg class="w-7 h-7 text-adzra-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 21l9-18 9 18M7.5 12l4.5-4.5 4.5 4.5"></path></svg>
-        </div>
+        <a href="{{ route('home') }}" class="inline-block"><img src="{{ asset('images/brand/logo.png') }}" alt="Adzra Camping Equipment" width="244" height="256" class="h-20 w-auto mx-auto"></a>
         <h1 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Masuk ke Akun Anda</h1>
         <p class="text-xs text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
             Akses keranjang belanja, status booking sewa, dan upload KTP pengambilan alat.

@@ -9,8 +9,6 @@ Dokumen lain di repo ini punya tugas berbeda:
 | [`PRD.md`](../PRD.md) | Kebutuhan produk (apa yang harus dibangun) |
 | [`ERD.md`](../ERD.md) | Struktur tabel database |
 | [`dokumentasi.md`](../dokumentasi.md) | Arsitektur teknis, hasil audit, checklist production |
-| [`dokumentasiv1.md`](../dokumentasiv1.md) | Status pengerjaan: yang sudah dan belum selesai |
-| [`adzra-ui-ux-brief.md`](../adzra-ui-ux-brief.md) | Panduan warna dan tampilan |
 
 ## Peran pengguna
 
