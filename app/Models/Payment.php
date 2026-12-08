@@ -60,6 +60,7 @@ class Payment extends Model
             'dp' => 'DP Terverifikasi',
             'lunas' => 'Lunas',
             'ditolak' => 'Ditolak',
+            'dikembalikan' => 'Dikembalikan',
             default => ucfirst($this->status),
         };
     }

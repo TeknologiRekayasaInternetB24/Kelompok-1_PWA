@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Collection;
 use App\Enums\KtpStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -103,15 +104,18 @@ class Order extends Model
         return RentalPeriod::daysBetween($this->start_date->toDateString(), $this->end_date->toDateString());
     }
 
-    /** Total pembayaran terverifikasi untuk order (tanpa denda). Memakai relasi yang sudah dimuat bila ada. */
-    public function getTotalPaidAttribute(): float
+    /** Pembayaran tagihan (tanpa denda). Memakai relasi yang sudah dimuat bila ada. */
+    private function billPayments(): Collection
     {
         $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
 
-        return (float) $payments
-            ->whereIn('status', PaymentStatus::counted())
-            ->where('kind', '!=', 'denda')
-            ->sum('amount');
+        return $payments->where('kind', '!=', 'denda');
+    }
+
+    /** Total pembayaran terverifikasi untuk order (tanpa denda). */
+    public function getTotalPaidAttribute(): float
+    {
+        return (float) $this->billPayments()->whereIn('status', PaymentStatus::counted())->sum('amount');
     }
 
     public function getRemainingPaymentAttribute(): float
@@ -121,13 +125,58 @@ class Order extends Model
         return max(0, (float) $this->total - $paid);
     }
 
+    /** Pembayaran yang buktinya sudah dikirim tetapi belum dicek admin. */
+    public function getPendingPaymentAttribute(): float
+    {
+        return (float) $this->billPayments()->where('status', PaymentStatus::MenungguVerifikasi->value)->sum('amount');
+    }
+
+    /** Nominal yang dibayar di muka saat checkout: DP 50% atau penuh. */
+    public function getUpfrontAmountAttribute(): float
+    {
+        return (float) $this->dp_amount > 0 ? (float) $this->dp_amount : (float) $this->total;
+    }
+
+    /**
+     * Yang masih harus dibayar di toko saat pengambilan. Pembayaran di muka yang
+     * belum diverifikasi sudah ikut dikurangkan, jadi DP 50% langsung terlihat sisanya.
+     */
+    public function getDueAtStoreAttribute(): float
+    {
+        if (in_array($this->status, [OrderStatus::Ditolak->value, OrderStatus::Kedaluwarsa->value, OrderStatus::Dibatalkan->value], true)) {
+            return 0;
+        }
+
+        return max(0, (float) $this->total - $this->total_paid - $this->pending_payment);
+    }
+
+    /**
+     * Ringkasan pembayaran untuk pelanggan.
+     *
+     * @return array{key:string,label:string}
+     */
+    public function getPaymentStateAttribute(): array
+    {
+        $isDp = (float) $this->dp_amount > 0;
+
+        return match (true) {
+            in_array($this->status, [OrderStatus::Ditolak->value, OrderStatus::Kedaluwarsa->value, OrderStatus::Dibatalkan->value], true)
+                => ['key' => 'batal', 'label' => 'Tidak ditagih'],
+            $this->total_paid <= 0 && $this->pending_payment > 0
+                => ['key' => 'menunggu', 'label' => $isDp ? 'DP 50% menunggu verifikasi' : 'Pembayaran menunggu verifikasi'],
+            $this->remaining_payment > 0
+                => ['key' => 'dp', 'label' => 'DP 50% diterima'],
+            default => ['key' => 'lunas', 'label' => 'Lunas'],
+        };
+    }
+
     /**
      * Order dalam satu transaksi (walk-in sewa + beli), sewa lebih dulu.
      * Order biasa hanya berisi dirinya sendiri.
      *
-     * @return \Illuminate\Support\Collection<int, Order>
+     * @return Collection<int, Order>
      */
-    public function transactionOrders(): \Illuminate\Support\Collection
+    public function transactionOrders(): Collection
     {
         $orders = $this->transaction_no
             ? static::where('transaction_no', $this->transaction_no)->get()
@@ -137,6 +186,31 @@ class Order extends Model
             ->sortBy(fn (Order $o) => $o->type === 'rental' ? 0 : 1)
             ->values()
             ->toBase();
+    }
+
+    /**
+     * Barang fisik yang dibawa pelanggan (paket dipecah ke komponennya).
+     *
+     * @return array<int, array{item_id:int, name:?string, qty:int}> item_id => baris
+     */
+    public function rentedItems(): array
+    {
+        $this->loadMissing('orderItems.item', 'orderItems.bundle.bundleItems.item');
+        $rows = [];
+
+        foreach ($this->orderItems as $line) {
+            if ($line->item_id) {
+                $rows[$line->item_id] ??= ['item_id' => $line->item_id, 'name' => $line->item?->name ?? $line->item_name, 'qty' => 0];
+                $rows[$line->item_id]['qty'] += $line->qty;
+            }
+
+            foreach ($line->bundle?->bundleItems ?? [] as $bi) {
+                $rows[$bi->item_id] ??= ['item_id' => $bi->item_id, 'name' => $bi->item?->name, 'qty' => 0];
+                $rows[$bi->item_id]['qty'] += $line->qty * $bi->qty;
+            }
+        }
+
+        return $rows;
     }
 
     /** Sewa Dibooking menerima foto KTP selama belum diverifikasi atau ditahan (PRD §4.4). */

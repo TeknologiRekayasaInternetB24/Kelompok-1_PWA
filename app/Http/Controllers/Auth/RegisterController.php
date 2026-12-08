@@ -7,6 +7,7 @@ use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class RegisterController extends Controller
@@ -20,7 +21,7 @@ class RegisterController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data) {
+        $user = DB::transaction(function () use ($data) {
             // role & is_active ditetapkan server, tidak pernah dari input (PRD §9 mass assignment)
             $user = User::create([
                 'name' => $data['name'],
@@ -32,7 +33,10 @@ class RegisterController extends Controller
             ]);
 
             $user->assignRole('pelanggan');
+
+            return $user;
         });
+        Log::info('auth.registered', ['new_user_id' => $user->id]);
 
         return redirect()->route('login')->with('success', 'Pendaftaran akun berhasil! Silakan masuk dengan email dan password Anda.');
     }

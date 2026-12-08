@@ -12,6 +12,7 @@ use App\Models\RentalReturn;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Seluruh perubahan status pesanan oleh admin/sistem (PRD §4.3–4.5, §5).
@@ -56,21 +57,27 @@ class OrderWorkflow
     /** Pelunasan sisa DP di toko (PRD §14 no.4: DP wajib lunas sebelum barang keluar). */
     public function recordSettlement(Order $order, User $admin, string $method): void
     {
-        $this->assertStatus($order, [OrderStatus::Dibooking, OrderStatus::SedangDisewa]);
+        DB::transaction(function () use ($order, $admin, $method) {
+            // Dibaca ulang di dalam transaksi: klik dua kali tidak mencatat pelunasan dua kali.
+            $fresh = $this->lock($order);
+            $this->assertStatus($fresh, [OrderStatus::Dibooking, OrderStatus::SedangDisewa]);
 
-        $remaining = $order->remaining_payment;
-        if ($remaining <= 0) {
-            throw new OrderFlowException('Pesanan ini sudah lunas.');
-        }
+            $remaining = $fresh->remaining_payment;
+            if ($remaining <= 0) {
+                throw new OrderFlowException('Pesanan ini sudah lunas.');
+            }
 
-        $order->payments()->create([
-            'kind' => 'pelunasan',
-            'method' => $method,
-            'amount' => $remaining,
-            'status' => PaymentStatus::Lunas->value,
-            'verified_by' => $admin->id,
-            'verified_at' => now(),
-        ]);
+            $order->payments()->create([
+                'kind' => 'pelunasan',
+                'method' => $method,
+                'amount' => $remaining,
+                'status' => PaymentStatus::Lunas->value,
+                'verified_by' => $admin->id,
+                'verified_at' => now(),
+            ]);
+            DB::afterCommit(fn () => Log::info('payment.settled', ['order_no' => $order->order_no, 'method' => $method, 'amount' => $remaining]));
+        });
+        $order->unsetRelation('payments');
     }
 
     // ---------------------------------------------------------------- §4.4 pengambilan
@@ -137,6 +144,15 @@ class OrderWorkflow
     public function processReturn(Order $order, User $admin, array $data): RentalReturn
     {
         $this->assertStatus($order, [OrderStatus::SedangDisewa]);
+
+        // Salah ketik tidak boleh menghapus stok: hanya barang pesanan ini, paling banyak sejumlah yang disewa.
+        $rented = $order->rentedItems();
+        foreach ($data['items'] ?? [] as $row) {
+            $max = $rented[$row['item_id']]['qty'] ?? 0;
+            if ((int) $row['qty'] > $max) {
+                throw new OrderFlowException(($rented[$row['item_id']]['name'] ?? 'Barang ini')." disewa {$max} unit, jumlah yang diisi melebihi itu.");
+            }
+        }
 
         return DB::transaction(function () use ($order, $admin, $data) {
             [$lateDays, $autoFine] = $this->lateFineFor($order, $data['returned_date']);
@@ -209,9 +225,20 @@ class OrderWorkflow
 
     // ---------------------------------------------------------------- cabang
 
-    public function cancel(Order $order, ?string $note): void
+    /** $refunded: uang yang sudah masuk dikembalikan, jadi tidak lagi dihitung pemasukan. Tanpa itu DP dianggap hangus. */
+    public function cancel(Order $order, ?string $note, bool $refunded = false): void
     {
-        $this->transition($order, OrderStatus::Dibatalkan, $note ?: 'Dibatalkan oleh admin.');
+        DB::transaction(function () use ($order, $note, $refunded) {
+            $this->transition($order, OrderStatus::Dibatalkan, $note ?: 'Dibatalkan oleh admin.');
+
+            if ($refunded) {
+                $order->payments()->where('kind', '!=', 'denda')
+                    ->whereIn('status', PaymentStatus::counted())
+                    ->update(['status' => PaymentStatus::Dikembalikan->value]);
+                $order->unsetRelation('payments');
+                DB::afterCommit(fn () => Log::info('payment.refunded', ['order_no' => $order->order_no]));
+            }
+        });
     }
 
     public function expire(Order $order): void
@@ -228,13 +255,15 @@ class OrderWorkflow
      */
     public function transition(Order $order, OrderStatus $next, ?string $note = null): void
     {
-        $current = OrderStatus::from($order->status);
-
-        if (! $current->canTransitionTo($next, $order->type)) {
-            throw new OrderFlowException("Status tidak bisa diubah dari {$current->label()} ke {$next->label()}.");
-        }
-
         DB::transaction(function () use ($order, $next, $note) {
+            // Status dibaca ulang dari database, bukan dari objek yang mungkin sudah basi
+            // (mis. tugas kedaluwarsa memuat order sebelum admin menyetujuinya).
+            $current = OrderStatus::from($this->lock($order)->status);
+
+            if (! $current->canTransitionTo($next, $order->type)) {
+                throw new OrderFlowException("Status tidak bisa diubah dari {$current->label()} ke {$next->label()}.");
+            }
+
             $releasesStock = in_array($next, [OrderStatus::Ditolak, OrderStatus::Kedaluwarsa, OrderStatus::Dibatalkan], true);
 
             if ($order->type === 'sale' && $releasesStock) {
@@ -243,15 +272,31 @@ class OrderWorkflow
                 }
             }
 
-            $order->update(array_filter([
+            // Penjaga terakhir: hanya berubah bila status di database masih sama (aman juga tanpa kunci baris).
+            $changed = Order::whereKey($order->id)->where('status', $current->value)->update(array_filter([
                 'status' => $next->value,
                 'status_note' => $note,
+                'updated_at' => now(),
             ], fn ($v) => $v !== null));
+            if ($changed !== 1) {
+                throw new OrderFlowException('Status pesanan baru saja diubah orang lain. Muat ulang halaman.');
+            }
+            $order->forceFill(array_filter(['status' => $next->value, 'status_note' => $note], fn ($v) => $v !== null))->syncOriginal();
+            // Ditulis setelah commit: status yang batal (rollback) tidak muncul di log
+            DB::afterCommit(fn () => Log::info('order.status_changed', [
+                'order_no' => $order->order_no, 'from' => $current->value, 'to' => $next->value,
+            ]));
 
             if ($next->isFinal() && $order->identityDocument?->status !== KtpStatus::Ditahan->value) {
                 $this->ktp->purge($order);
             }
         });
+    }
+
+    /** Baris order terbaru, dikunci sampai transaksi selesai (MySQL). SQLite mengunci seluruh database saat menulis. */
+    private function lock(Order $order): Order
+    {
+        return Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
     }
 
     private function assertStatus(Order $order, array $allowed): void

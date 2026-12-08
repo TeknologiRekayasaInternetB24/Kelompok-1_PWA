@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
-use App\Services\StockService;
-use App\Support\RentalPeriod;
+use App\Enums\OrderStatus;
+use App\Models\Concerns\HasDeleteRequest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Bundle extends Model
 {
-    use SoftDeletes;
+    use HasDeleteRequest, SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -46,11 +46,11 @@ class Bundle extends Model
         return $this->hasMany(BundleItem::class);
     }
 
-    /** Stok paket tersedia berdasarkan komponen (lihat StockService). */
-    public function availableStockForDates(?string $startDate, ?string $endDate): int
+    /** Masih dipakai pesanan yang mengunci stok: isi paket tidak boleh diubah (stok & pengembalian dihitung dari isi sekarang). */
+    public function hasActiveOrders(): bool
     {
-        $period = RentalPeriod::fromInput($startDate, $endDate);
-
-        return app(StockService::class)->availableForBundle($this, $period->start, $period->end);
+        return OrderItem::where('bundle_id', $this->id)
+            ->whereHas('order', fn ($q) => $q->whereIn('status', OrderStatus::reservingStock()))
+            ->exists();
     }
 }

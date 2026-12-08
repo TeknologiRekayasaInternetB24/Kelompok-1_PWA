@@ -2,11 +2,23 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Toggle;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Actions\EditAction;
+use App\Filament\Resources\PromotionResource\Pages\ListPromotions;
+use App\Filament\Resources\PromotionResource\Pages\CreatePromotion;
+use App\Filament\Resources\PromotionResource\Pages\EditPromotion;
 use App\Filament\Resources\PromotionResource\Pages;
+use App\Filament\DeleteApproval;
 use App\Models\Promotion;
 use App\Rules\SafeLink;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -15,27 +27,32 @@ class PromotionResource extends Resource
 {
     protected static ?string $model = Promotion::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-megaphone';
-    protected static ?string $navigationGroup = 'Inventaris & Toko';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-megaphone';
+    protected static string | \UnitEnum | null $navigationGroup = 'Inventaris & Toko';
+    public static function getNavigationBadge(): ?string
+    {
+        return DeleteApproval::badge(Promotion::class);
+    }
+
     protected static ?string $navigationLabel = 'Banner Promo & Iklan';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Section::make('Informasi Iklan & Banner Promo')
+        return $schema
+            ->components([
+                Section::make('Informasi Iklan & Banner Promo')
                     ->schema([
-                        Forms\Components\TextInput::make('title')
+                        TextInput::make('title')
                             ->required()
                             ->label('Judul Promo')
                             ->placeholder('Contoh: Promo Akhir Pekan Hemat 20%'),
-                        Forms\Components\TextInput::make('subtitle')
+                        TextInput::make('subtitle')
                             ->label('Sub-judul / Keterangan Singkat')
                             ->placeholder('Contoh: Sewa 3 hari gratis 1 hari untuk paket keluarga'),
-                        Forms\Components\TextInput::make('badge')
+                        TextInput::make('badge')
                             ->label('Label Badge')
                             ->placeholder('Contoh: PROMO SPESIAL / BUNDLE HEMAT'),
-                        Forms\Components\FileUpload::make('image_path')
+                        FileUpload::make('image_path')
                             // Bukan ->image(): itu menerima image/* termasuk SVG, yang bisa
                             // menjalankan script dari disk public (OWASP A03).
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
@@ -45,19 +62,19 @@ class PromotionResource extends Resource
                             ->visibility('public')
                             ->label('Unggah Gambar Banner Iklan')
                             ->helperText('JPG, PNG, atau WebP, maksimal 2 MB.'),
-                        Forms\Components\TextInput::make('button_text')
+                        TextInput::make('button_text')
                             ->default('Lihat Promo Sekarang')
                             ->label('Teks Tombol Aksi'),
-                        Forms\Components\TextInput::make('button_url')
+                        TextInput::make('button_url')
                             ->default('/paket')
                             ->maxLength(255)
                             ->rule(new SafeLink)
                             ->label('Link Tujuan Tombol'),
-                        Forms\Components\TextInput::make('order_position')
+                        TextInput::make('order_position')
                             ->numeric()
                             ->default(0)
                             ->label('Urutan Tampil (0 = Paling Awal)'),
-                        Forms\Components\Toggle::make('is_active')
+                        Toggle::make('is_active')
                             ->default(true)
                             ->label('Status Aktif / Ditampilkan'),
                     ])->columns(2),
@@ -68,38 +85,42 @@ class PromotionResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\ImageColumn::make('image_path')
+                ImageColumn::make('image_path')
                     ->disk('public')
                     ->label('Banner'),
-                Tables\Columns\TextColumn::make('title')
+                TextColumn::make('title')
                     ->searchable()
                     ->weight('bold')
                     ->label('Judul Promo'),
-                Tables\Columns\TextColumn::make('badge')
+                TextColumn::make('badge')
                     ->badge()
                     ->label('Label'),
-                Tables\Columns\TextColumn::make('button_url')
+                TextColumn::make('button_url')
                     ->label('Tujuan Link'),
-                Tables\Columns\TextColumn::make('order_position')
+                TextColumn::make('order_position')
                     ->sortable()
                     ->label('Urutan'),
-                Tables\Columns\IconColumn::make('is_active')
+                IconColumn::make('is_active')
                     ->boolean()
                     ->label('Aktif'),
+                DeleteApproval::column(),
             ])
             ->defaultSort('order_position', 'asc')
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->filters([
+                DeleteApproval::filter(),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                ...DeleteApproval::actions(),
             ]);
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListPromotions::route('/'),
-            'create' => Pages\CreatePromotion::route('/create'),
-            'edit' => Pages\EditPromotion::route('/{record}/edit'),
+            'index' => ListPromotions::route('/'),
+            'create' => CreatePromotion::route('/create'),
+            'edit' => EditPromotion::route('/{record}/edit'),
         ];
     }
 }

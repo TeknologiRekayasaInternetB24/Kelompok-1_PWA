@@ -25,7 +25,7 @@ class FinanceOverviewWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return Auth::check() && Auth::user()->hasRole('owner');
+        return Auth::user()?->can('lihat laporan') ?? false;
     }
 
     protected function getColumns(): int

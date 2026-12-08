@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OrderResource\Pages;
 
+use Filament\Actions\DeleteAction;
 use App\Filament\Resources\OrderResource;
 use App\Services\KtpStorage;
 use Filament\Actions;
@@ -14,8 +15,7 @@ class EditOrder extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make()
-                ->visible(fn () => auth()->user()->hasRole('owner'))
+            DeleteAction::make()
                 ->before(fn () => app(KtpStorage::class)->purge($this->record)),
         ];
     }

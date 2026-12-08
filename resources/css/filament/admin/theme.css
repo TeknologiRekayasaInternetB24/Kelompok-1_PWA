@@ -1,44 +1,44 @@
 @import url('https://fonts.bunny.net/css?family=barlow-condensed:600,700&display=swap');
-@import '/vendor/filament/filament/resources/css/theme.css';
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
 
-@config 'tailwind.config.js';
+/* Tailwind v4 (khusus panel admin, dibangun lewat vite.admin.config.js). Situs pelanggan tetap Tailwind v3. */
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+@theme {
+    --font-display: 'Barlow Condensed', var(--font-family), sans-serif;
+}
 
 /*
  * Tema panel admin Adzra.
  *
  * Pembagian warna (AdminPanelProvider):
- *   - primary/success = skala hijau Adzra (brief §2.1): merek, tombol utama, grafik pemasukan;
+ *   - primary/success = skala hijau Adzra: merek, tombol utama, grafik pemasukan;
  *   - gray            = netral dengan rona hijau tipis: teks, garis, permukaan;
  *   - info (biru), warning (kuning), danger (merah) = status, selalu dengan ikon + teks.
  *
  * Hijau tua hanya dipakai luas di satu tempat: sidebar. Konten tetap terang
- * supaya angka dan status mudah dibaca.
+ * supaya angka dan status mudah dibaca. Warna teks di atas tombol dihitung otomatis oleh Filament.
  */
 
-/* Mode gelap: primer naik satu langkah agar tetap terlihat (brief §2.2, bukan invert). */
+/* Mode gelap: primer naik satu langkah agar tetap terlihat (bukan invert). */
 .dark {
-    --primary-400: 147, 196, 168; /* #93C4A8 — link & teks aktif */
-    --primary-500: 98, 166, 127;  /* #62A67F — tombol utama */
-    --success-400: 147, 196, 168;
-    --success-500: 98, 166, 127;
-}
-
-/* Teks di atas tombol hijau terang (mode gelap) memakai --on-primary #0A140E. */
-.dark .fi-btn:is(.fi-color-primary, .fi-color-success):not(.fi-btn-outlined),
-.dark .fi-btn:is(.fi-color-primary, .fi-color-success):not(.fi-btn-outlined) .fi-btn-icon {
-    color: rgb(var(--gray-950));
+    --primary-400: var(--primary-200); /* link & teks aktif */
+    --primary-500: var(--primary-300); /* tombol utama */
+    --success-400: var(--success-200);
+    --success-500: var(--success-300);
 }
 
 /* ------------------------------------------------------------------ sidebar */
 
 .fi-body .fi-sidebar,
 .fi-body .fi-sidebar-header {
-    background-color: rgb(var(--primary-800)); /* #12261A, warna logo */
+    background-color: var(--primary-800); /* warna logo */
 }
 
 .dark .fi-body .fi-sidebar,
 .dark .fi-body .fi-sidebar-header {
-    background-color: rgb(var(--primary-900)); /* #0A140E */
+    background-color: var(--primary-900);
 }
 
 .fi-body .fi-sidebar {
@@ -47,50 +47,50 @@
 
 .fi-body .fi-sidebar-header {
     box-shadow: none;
-    --tw-ring-color: rgb(255 255 255 / 0.08);
+    border-color: rgb(255 255 255 / 0.08);
 }
 
 .fi-sidebar-header .fi-logo {
-    color: #f7f4ea;
+    color: var(--gray-50);
 }
 
 .fi-sidebar-header .fi-icon-btn,
-.fi-sidebar .fi-sidebar-group-collapse-button {
-    color: rgb(var(--primary-200));
+.fi-sidebar .fi-sidebar-group-collapse-btn {
+    color: var(--primary-200);
 }
 
 .fi-sidebar .fi-sidebar-group-label {
-    color: rgb(var(--primary-200)); /* #93C4A8, 8:1 di #12261A */
+    color: var(--primary-200); /* kontras tinggi di sidebar */
 }
 
-.fi-sidebar .fi-sidebar-group-icon,
+.fi-sidebar .fi-sidebar-group-btn .fi-icon,
 .fi-sidebar .fi-sidebar-item-icon {
-    color: rgb(var(--primary-300));
+    color: var(--primary-300);
 }
 
 .fi-sidebar .fi-sidebar-item-label {
     color: rgb(247 244 234 / 0.85);
 }
 
-.fi-sidebar .fi-sidebar-item-button:hover,
-.fi-sidebar .fi-sidebar-item-button:focus-visible {
+.fi-sidebar .fi-sidebar-item-btn:hover,
+.fi-sidebar .fi-sidebar-item-btn:focus-visible {
     background-color: rgb(255 255 255 / 0.06);
 }
 
-.fi-sidebar .fi-sidebar-item-active > .fi-sidebar-item-button {
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
     background-color: rgb(255 255 255 / 0.1);
-    box-shadow: inset 3px 0 0 rgb(var(--primary-200));
+    box-shadow: inset 3px 0 0 var(--primary-200);
 }
 
-.fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-label {
+.fi-sidebar .fi-sidebar-item.fi-active .fi-sidebar-item-label {
     color: #ffffff;
 }
 
-.fi-sidebar .fi-sidebar-item-active .fi-sidebar-item-icon {
-    color: rgb(var(--primary-100));
+.fi-sidebar .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: var(--primary-100);
 }
 
-.fi-sidebar .fi-sidebar-item-grouped-border > div {
+.fi-sidebar .fi-sidebar-item-grouped-border-part {
     background-color: rgb(255 255 255 / 0.2);
 }
 
@@ -98,7 +98,7 @@
 
 /* Tabular supaya nominal rupiah sejajar. */
 .fi-wi-stats-overview-stat-value,
-.fi-ta-text-item-label {
+.fi-ta-text-item {
     font-variant-numeric: tabular-nums;
 }
 

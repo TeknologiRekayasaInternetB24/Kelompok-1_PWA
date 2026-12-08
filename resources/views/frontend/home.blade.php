@@ -1,9 +1,10 @@
 @extends('layouts.app')
 
 @section('title', 'Sewa & Beli Alat Camping di Pacet, Mojokerto')
+@section('description', 'Sewa dan beli alat camping di Pacet, Mojokerto: tenda, sleeping bag, kompor, dan paket keluarga. Pesan online, bayar penuh atau DP 50%, ambil di toko.')
 
 @section('content')
-<div class="space-y-24">
+<div class="space-y-14 sm:space-y-24">
 
     @include('frontend.partials.hero')
 
@@ -21,17 +22,16 @@
         }">
             <div class="flex items-end justify-between">
                 <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Penawaran Eksklusif</span>
                     <h2 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Promo Spesial</h2>
-                    <p class="text-xs text-[var(--text-muted)] mt-1">Geser galeri promo untuk melihat penawaran terbaik bulan ini.</p>
+                    <p class="text-xs text-[var(--text-muted)] mt-1">Promo yang sedang berlaku. Geser untuk melihat semuanya.</p>
                 </div>
 
                 <!-- Smooth Gallery Slide Controls -->
                 <div class="flex items-center gap-2">
-                    <button type="button" @click="scrollGallery('left')" class="p-3 rounded-2xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Geser ke Kiri">
+                    <button type="button" @click="scrollGallery('left')" class="p-3 rounded-2xl bg-[var(--surface)] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Geser ke Kiri">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
                     </button>
-                    <button type="button" @click="scrollGallery('right')" class="p-3 rounded-2xl bg-white dark:bg-[#12261A] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Geser ke Kanan">
+                    <button type="button" @click="scrollGallery('right')" class="p-3 rounded-2xl bg-[var(--surface)] border-2 border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-muted)] transition-all shadow-sm active:scale-95" title="Geser ke Kanan">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                     </button>
                 </div>
@@ -50,28 +50,28 @@
                         <img src="{{ $promo->image_url }}" alt="{{ $promo->title }}" loading="lazy" referrerpolicy="no-referrer" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
                         
                         <!-- Vignette Gradient -->
-                        <div class="absolute inset-0 bg-gradient-to-t from-[#0A140E] via-[#0A140E]/60 to-transparent"></div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-adzra-950 via-adzra-950/60 to-transparent"></div>
 
                         <!-- Card Body -->
                         <div class="relative z-10 p-6 sm:p-10 space-y-3 text-white">
                             @if($promo->badge)
-                                <span class="inline-block px-3.5 py-1 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-[10px] font-black uppercase tracking-wider border border-white/20 shadow-md">
+                                <span class="inline-block px-3.5 py-1 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-xs font-black uppercase tracking-wider border border-white/20 shadow-md">
                                     {{ $promo->badge }}
                                 </span>
                             @endif
 
-                            <h3 class="text-xl sm:text-2xl font-black text-[#F7F4EA] leading-tight drop-shadow-md">
+                            <h3 class="text-xl sm:text-2xl font-black text-adzra-cream leading-tight drop-shadow-md">
                                 {{ $promo->title }}
                             </h3>
 
                             @if($promo->subtitle)
-                                <p class="text-xs sm:text-sm text-[#C2DDCD] leading-relaxed drop-shadow line-clamp-2">
+                                <p class="text-xs sm:text-sm text-adzra-200 leading-relaxed drop-shadow line-clamp-2">
                                     {{ $promo->subtitle }}
                                 </p>
                             @endif
 
                             <div class="pt-3">
-                                <a href="{{ $promo->button_url ?? route('paket') }}" class="btn-primary text-xs sm:text-sm font-bold py-3 px-6 rounded-xl inline-flex items-center gap-2 shadow-lg transition-transform hover:scale-105">
+                                <a href="{{ $promo->button_url ?? route('paket') }}" class="btn-primary text-sm font-bold min-h-[44px] px-6 rounded-xl inline-flex items-center gap-2 shadow-lg transition-transform hover:scale-105">
                                     <span>{{ $promo->button_text ?? 'Lihat Promo' }}</span>
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                                 </a>
@@ -87,11 +87,10 @@
     <section class="space-y-8 reveal-on-scroll">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Resmi Toko</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-[var(--text)]">Katalog Perlengkapan Camping</h2>
-                <p class="text-xs text-[var(--text-muted)] mt-1">Pilihan perlengkapan outdoor siap sewa maupun siap beli.</p>
+                <p class="text-xs text-[var(--text-muted)] mt-1">Barang yang bisa disewa per hari atau dibeli.</p>
             </div>
-            <a href="{{ route('katalog') }}" class="btn-primary py-2.5 px-5 rounded-xl text-xs font-bold shadow-sm inline-flex items-center gap-2 self-start sm:self-auto">
+            <a href="{{ route('katalog') }}" class="btn-primary min-h-[44px] px-5 rounded-xl text-sm sm:text-xs font-bold shadow-sm inline-flex items-center gap-2 self-start sm:self-auto">
                 <span>Lihat Semua di Katalog</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </a>
@@ -99,12 +98,12 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             @foreach($popularItems as $item)
-                <div class="bg-white dark:bg-[#12261A] rounded-2xl border-2 border-[var(--border)] overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between group">
+                <div class="bg-[var(--surface)] rounded-2xl border-2 border-[var(--border)] overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between group">
                     <div>
                         <div class="relative h-44 bg-slate-100 overflow-hidden">
                             <img src="{{ $item->image_url ?? 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=600&q=80' }}" alt="{{ $item->name }}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                             <!-- Label Kategori Produk -->
-                            <span class="absolute top-2 left-2 bg-white/95 dark:bg-black/75 backdrop-blur-sm text-[var(--text)] text-[10px] font-bold px-2.5 py-0.5 rounded-md border border-[var(--border)]">
+                            <span class="absolute top-2 left-2 bg-white/95 dark:bg-black/75 backdrop-blur-sm text-[var(--text)] text-xs font-bold px-2.5 py-0.5 rounded-md border border-[var(--border)]">
                                 {{ $item->category->name ?? ($item->type === 'rental' ? 'Sewa Alat' : 'Beli Alat') }}
                             </span>
                         </div>
@@ -112,17 +111,17 @@
                             <h4 class="font-bold text-sm text-[var(--text)] line-clamp-2 leading-snug group-hover:text-[var(--primary)] transition-colors">
                                 {{ $item->name }}
                             </h4>
-                            <p class="text-[11px] text-[var(--text-muted)]">Stok: {{ $item->stock_total }} unit</p>
+                            <p class="text-xs text-[var(--text-muted)]">Stok: {{ $item->stock_total }} unit</p>
                         </div>
                     </div>
 
                     <div class="p-4 pt-0">
                         <div class="text-[var(--primary)] font-black text-sm sm:text-base mb-2">
                             Rp {{ number_format($item->price, 0, ',', '.') }}
-                            <span class="text-[10px] font-medium text-[var(--text-muted)]">{{ $item->type === 'rental' ? '/ hari' : '/ unit' }}</span>
+                            <span class="text-xs font-medium text-[var(--text-muted)]">{{ $item->type === 'rental' ? '/ hari' : '/ unit' }}</span>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
-                            <a href="{{ route('item.detail', $item->slug) }}" class="btn-secondary py-2 rounded-xl text-xs font-bold block text-center">
+                            <a href="{{ route('item.detail', $item->slug) }}" class="btn-secondary min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center">
                                 Detail
                             </a>
                             <form method="POST" action="{{ route('cart.add') }}" onsubmit="event.preventDefault(); submitAddToCart(this);">
@@ -134,7 +133,7 @@
                                     <input type="hidden" name="start_date" value="{{ date('Y-m-d') }}">
                                     <input type="hidden" name="end_date" value="{{ date('Y-m-d', strtotime('+1 day')) }}">
                                 @endif
-                                <button type="submit" class="btn-primary w-full py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 shadow-sm">
+                                <button type="submit" class="btn-primary w-full min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 shadow-sm">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                                     <span>{{ $item->type === 'rental' ? 'Sewa' : 'Beli' }}</span>
                                 </button>
@@ -147,28 +146,27 @@
     </section>
 
     <!-- 4. KENAPA MEMILIH ADZRA CAMPING SECTION -->
-    <section class="bg-white dark:bg-[#12261A] rounded-3xl p-8 sm:p-12 border-2 border-[var(--border)] shadow-sm space-y-10 reveal-on-scroll">
+    <section class="bg-[var(--surface)] rounded-3xl p-8 sm:p-12 border-2 border-[var(--border)] shadow-sm space-y-10 reveal-on-scroll">
         <div class="text-center max-w-2xl mx-auto space-y-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Kualitas &amp; Komitmen</span>
-            <h2 class="text-2xl sm:text-4xl font-black text-[var(--text)]">Kenapa Memilih Adzra Camping?</h2>
+            <h2 class="text-2xl sm:text-4xl font-black text-[var(--text)]">Sebelum Anda menyewa</h2>
             <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-                Kami memastikan setiap momen bertualang Anda di alam bebas berjalan dengan aman, nyaman, dan berkesan melalui standar layanan outdoor terbaik.
+                Empat hal yang paling sering ditanyakan penyewa. Aturan lengkapnya ada di halaman <a href="{{ route('panduan') }}" class="underline underline-offset-2 text-[var(--primary)] hover:no-underline">Panduan</a>.
             </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="p-6 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-3">
-                <div class="w-12 h-12 rounded-xl bg-white dark:bg-[#1B3D29] text-[var(--primary)] flex items-center justify-center shadow-sm">
+                <div class="w-12 h-12 rounded-xl bg-[var(--surface)] dark:bg-[var(--surface-muted)] text-[var(--primary)] flex items-center justify-center shadow-sm">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
                 </div>
-                <h3 class="font-bold text-base text-[var(--text)]">Peralatan Berkualitas</h3>
+                <h3 class="font-bold text-base text-[var(--text)]">Stok sesuai tanggal</h3>
                 <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-                    Semua peralatan kami terawat dengan baik dan berkualitas tinggi untuk kenyamanan Anda.
+                    Stok yang tampil adalah barang yang masih kosong di tanggal sewa Anda, jadi pesanan tidak bentrok dengan penyewa lain.
                 </p>
             </div>
 
             <div class="p-6 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-3">
-                <div class="w-12 h-12 rounded-xl bg-white dark:bg-[#1B3D29] text-[var(--primary)] flex items-center justify-center shadow-sm">
+                <div class="w-12 h-12 rounded-xl bg-[var(--surface)] dark:bg-[var(--surface-muted)] text-[var(--primary)] flex items-center justify-center shadow-sm">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 </div>
                 <h3 class="font-bold text-base text-[var(--text)]">Alat Bersih &amp; Terawat</h3>
@@ -178,22 +176,22 @@
             </div>
 
             <div class="p-6 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-3">
-                <div class="w-12 h-12 rounded-xl bg-white dark:bg-[#1B3D29] text-[var(--primary)] flex items-center justify-center shadow-sm">
+                <div class="w-12 h-12 rounded-xl bg-[var(--surface)] dark:bg-[var(--surface-muted)] text-[var(--primary)] flex items-center justify-center shadow-sm">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                 </div>
-                <h3 class="font-bold text-base text-[var(--text)]">Proses Cepat</h3>
+                <h3 class="font-bold text-base text-[var(--text)]">Bayar penuh atau DP 50%</h3>
                 <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-                    Proses pemesanan dan pengambilan yang cepat dan mudah untuk menghemat waktu Anda.
+                    Untuk sewa, cukup transfer setengah total saat memesan. Sisanya dibayar di toko waktu mengambil barang.
                 </p>
             </div>
 
             <div class="p-6 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-3">
-                <div class="w-12 h-12 rounded-xl bg-white dark:bg-[#1B3D29] text-[var(--primary)] flex items-center justify-center shadow-sm">
+                <div class="w-12 h-12 rounded-xl bg-[var(--surface)] dark:bg-[var(--surface-muted)] text-[var(--primary)] flex items-center justify-center shadow-sm">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                 </div>
-                <h3 class="font-bold text-base text-[var(--text)]">Lokasi Strategis</h3>
+                <h3 class="font-bold text-base text-[var(--text)]">Ambil &amp; kembalikan di Pacet</h3>
                 <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-                    Lokasi kami yang strategis di Mojokerto, dekat dengan berbagai destinasi camping populer.
+                    Ambil barang di toko kami di Pandanarum, Pacet, dengan membawa KTP asli. Kembalikan paling lambat di tanggal selesai sewa.
                 </p>
             </div>
         </div>
@@ -203,16 +201,15 @@
     @include('frontend.partials.reviews_section')
 
     <!-- 6. PETA LOKASI GOOGLE MAPS & INFORMASI TOKO RESMI PACET MOJOKERTO -->
-    <section class="bg-white dark:bg-[#12261A] rounded-3xl p-6 sm:p-10 border-2 border-[var(--border)] shadow-sm space-y-8 reveal-on-scroll">
+    <section class="bg-[var(--surface)] rounded-3xl p-6 sm:p-10 border-2 border-[var(--border)] shadow-sm space-y-8 reveal-on-scroll">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Kunjungi Toko Kami</span>
                 <h2 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Lokasi &amp; Kontak Adzra Camp Pacet</h2>
                 <p class="text-xs text-[var(--text-muted)] mt-1">
                     Silakan datang langsung ke toko kami di Pacet, Mojokerto untuk pengambilan alat sewa, pemeriksaan perlengkapan, atau transaksi langsung di toko.
                 </p>
             </div>
-            <a href="https://maps.app.goo.gl/kX75a0004cd64481a" target="_blank" rel="noopener noreferrer" class="btn-primary py-2.5 px-5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shadow-sm self-start md:self-auto">
+            <a href="https://maps.app.goo.gl/kX75a0004cd64481a" target="_blank" rel="noopener noreferrer" class="btn-primary min-h-[44px] px-5 rounded-xl text-sm sm:text-xs font-bold inline-flex items-center gap-2 shadow-sm self-start md:self-auto">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                 <span>Buka di Aplikasi Google Maps</span>
             </a>
@@ -268,7 +265,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-[var(--border)]">
-                    <span class="text-[11px] font-semibold text-[var(--primary)]">Melayani reservasi online &amp; offline setiap hari.</span>
+                    <span class="text-xs font-semibold text-[var(--primary)]">Melayani reservasi online &amp; offline setiap hari.</span>
                 </div>
             </div>
 

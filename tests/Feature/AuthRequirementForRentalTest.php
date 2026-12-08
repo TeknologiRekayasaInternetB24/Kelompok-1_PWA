@@ -37,7 +37,7 @@ class AuthRequirementForRentalTest extends TestCase
 
     public function test_authenticated_user_can_add_to_cart_successfully(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->pelanggan()->create();
         $this->actingAs($user);
 
         $rentalItem = Item::where('type', 'rental')->first();

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use DateTimeInterface;
+use Illuminate\Support\Carbon;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\CartException;
@@ -14,6 +16,7 @@ use App\Models\User;
 use App\Support\RentalPeriod;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -124,6 +127,10 @@ class CheckoutService
             $this->cart->removePromo();
         }
         $this->cart->clear($type);
+        Log::info('checkout.placed', [
+            'order_no' => $order->order_no, 'type' => $type, 'total' => $order->total,
+            'payment_kind' => $paymentKind, 'method' => $method,
+        ]);
 
         return $order->load('payments');
     }
@@ -139,7 +146,7 @@ class CheckoutService
         $isRental = $order->type === CartService::RENTAL;
 
         $lines = [
-            '*PESANAN BARU — '.$order->order_no.'*',
+            '*PESANAN BARU: '.$order->order_no.'*',
             'Halo Admin, saya sudah memesan lewat website.',
             '',
             'Nama: '.$order->user->name,
@@ -187,9 +194,9 @@ class CheckoutService
         return 'Rp'.number_format((float) $amount, 0, ',', '.');
     }
 
-    private function tanggal(\DateTimeInterface $date): string
+    private function tanggal(DateTimeInterface $date): string
     {
-        return \Illuminate\Support\Carbon::instance($date)->locale('id')->isoFormat('D MMM YYYY');
+        return Carbon::instance($date)->locale('id')->isoFormat('D MMM YYYY');
     }
 
     // ------------------------------------------------------------------

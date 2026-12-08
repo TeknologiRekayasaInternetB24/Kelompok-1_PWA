@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PromotionResource\Pages;
 
+use App\Filament\DeleteApproval;
 use App\Filament\Resources\PromotionResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
@@ -12,8 +13,6 @@ class EditPromotion extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [
-            Actions\DeleteAction::make(),
-        ];
+        return DeleteApproval::actions();
     }
 }

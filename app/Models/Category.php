@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasDeleteRequest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class Category extends Model
 {
+    use HasDeleteRequest;
+
     protected $fillable = ['name', 'slug', 'type'];
 
     protected static function booted(): void

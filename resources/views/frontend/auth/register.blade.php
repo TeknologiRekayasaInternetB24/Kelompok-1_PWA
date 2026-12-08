@@ -1,23 +1,24 @@
 @extends('layouts.app')
 
 @section('title', 'Daftar Akun Pelanggan')
+@section('noindex', true)
 
 @section('content')
 <div class="max-w-lg mx-auto space-y-6">
 
     <!-- Header & Brand Icon -->
     <div class="text-center space-y-2">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#12261A] to-[#255238] flex items-center justify-center text-white mx-auto shadow-lg border-2 border-[var(--border)]">
-            <svg class="w-7 h-7 text-[#93C4A8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-adzra-900 to-adzra-700 flex items-center justify-center text-white mx-auto shadow-lg border-2 border-[var(--border)]">
+            <svg class="w-7 h-7 text-adzra-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
         </div>
         <h1 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Buat Akun Pelanggan</h1>
         <p class="text-xs text-[var(--text-muted)] max-w-sm mx-auto leading-relaxed">
-            Daftarkan diri Anda untuk kemudahan booking sewa alat, simpan keranjang belanja, dan pelacakan pesanan.
+            Dengan akun, Anda bisa menyimpan keranjang, memesan sewa, dan melihat semua pesanan di satu tempat.
         </p>
     </div>
 
     <!-- Register Form Card -->
-    <form method="POST" action="{{ route('register.post') }}" class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
+    <form method="POST" action="{{ route('register.post') }}" class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
         @csrf
 
         @if($errors->any())
@@ -26,7 +27,7 @@
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                     <span>Terdapat beberapa kesalahan pengisian:</span>
                 </div>
-                <ul class="list-disc pl-5 space-y-0.5 text-[11px]">
+                <ul class="list-disc pl-5 space-y-0.5 text-xs">
                     @foreach($errors->all() as $err)
                         <li>{{ $err }}</li>
                     @endforeach
@@ -75,7 +76,7 @@
                     <input type="tel" name="phone" value="{{ old('phone') }}" placeholder="81234567890 (9-13 digit)" maxlength="13" pattern="[0-9]{9,13}" required class="w-full text-xs sm:text-sm pl-10 pr-4 py-3 rounded-xl border-2 border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text)] focus:ring-2 focus:ring-[var(--focus-ring)] focus:border-[var(--primary)] font-mono font-medium">
                 </div>
             </div>
-            <p class="text-[10px] text-[var(--text-muted)]">Masukkan 9 sampai 13 digit angka (tanpa awalan 0 atau tanda strip).</p>
+            <p class="text-xs text-[var(--text-muted)]">Masukkan 9 sampai 13 digit angka (tanpa awalan 0 atau tanda strip).</p>
         </div>
 
         <!-- Email Aktif -->
@@ -131,9 +132,9 @@
         </div>
 
         <!-- Password Requirements Guide Badge -->
-        <div class="p-3.5 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] text-[11px] text-[var(--text-muted)] space-y-1">
+        <div class="p-3.5 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] text-xs text-[var(--text-muted)] space-y-1">
             <span class="font-bold text-[var(--text)] block">Ketentuan Keamanan Password:</span>
-            <ul class="grid grid-cols-2 gap-1 text-[10px]">
+            <ul class="grid grid-cols-2 gap-1 text-xs">
                 <li class="flex items-center gap-1.5">
                     <svg class="w-3.5 h-3.5 text-[var(--secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                     <span>Minimal 8 Karakter</span>

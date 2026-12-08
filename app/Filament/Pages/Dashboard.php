@@ -9,7 +9,7 @@ class Dashboard extends BaseDashboard
     protected static ?string $title = 'Dasbor';
 
     /** Grafik pemasukan (2 kolom) dan pengunjung (1 kolom) berdampingan di layar lebar. */
-    public function getColumns(): int|string|array
+    public function getColumns(): int|array
     {
         return ['md' => 2, 'xl' => 3];
     }

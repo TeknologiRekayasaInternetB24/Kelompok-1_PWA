@@ -26,7 +26,7 @@ class CheckoutRequest extends FormRequest
             'type' => ['required', Rule::in(['rental', 'sale'])],
             'payment_kind' => ['required', Rule::in(['penuh', 'dp'])],
             'payment_method' => ['required', Rule::in(['transfer', 'qris'])],
-            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
 
@@ -35,7 +35,7 @@ class CheckoutRequest extends FormRequest
         return [
             'proof.required' => 'Bukti pembayaran wajib diunggah.',
             'proof.mimes' => 'Bukti pembayaran harus berupa JPG, PNG, atau PDF.',
-            'proof.max' => 'Ukuran bukti pembayaran maksimal 2 MB.',
+            'proof.max' => 'Ukuran bukti pembayaran maksimal 5 MB.',
         ];
     }
 }

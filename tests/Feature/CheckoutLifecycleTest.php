@@ -11,7 +11,7 @@ class CheckoutLifecycleTest extends TestCase
 {
     public function test_cart_remains_intact_if_user_leaves_checkout_without_paying(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->pelanggan()->create();
         $this->actingAs($user);
 
         $saleItem = Item::where('type', 'sale')->first();
@@ -39,7 +39,7 @@ class CheckoutLifecycleTest extends TestCase
 
     public function test_cart_persists_across_logout_and_login(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->pelanggan()->create([
             'password' => bcrypt('secret123'),
         ]);
         $this->actingAs($user);

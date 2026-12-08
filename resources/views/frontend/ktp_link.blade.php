@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Unggah Foto KTP')
+@section('noindex', true)
 
 @section('content')
 @php
@@ -15,7 +16,7 @@
         </p>
     </div>
 
-    <div class="bg-white dark:bg-[#12261A] p-6 rounded-3xl border-2 border-[var(--border)] space-y-4">
+    <div class="bg-[var(--surface)] p-6 rounded-3xl border-2 border-[var(--border)] space-y-4">
         @if ($order->acceptsKtpUpload())
             @if ($doc?->status === 'menunggu_cek')
                 <p class="text-sm text-[var(--text)]">Foto KTP sudah diterima dan sedang dicek kasir. Unggah lagi hanya kalau diminta.</p>

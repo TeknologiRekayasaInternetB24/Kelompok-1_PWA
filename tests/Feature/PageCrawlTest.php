@@ -73,7 +73,7 @@ class PageCrawlTest extends TestCase
         ]));
 
         // Halaman yang butuh login mengarah ke /login, bukan error
-        foreach (['/checkout', '/pesanan-saya', '/admin'] as $url) {
+        foreach (['/checkout', '/akun', '/pesanan-saya', '/admin'] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -86,7 +86,9 @@ class PageCrawlTest extends TestCase
         $this->assertPagesWork([
             '/',
             '/cart',
-            '/pesanan-saya',
+            '/akun',
+            '/akun?tab=riwayat',
+            '/panduan',
             '/pesanan/'.$order->order_no,
             '/pesanan/'.$order->order_no.'/nota',
         ]);
@@ -100,8 +102,8 @@ class PageCrawlTest extends TestCase
         return [
             '/admin',
             '/admin/orders',
-            '/admin/orders?activeTab=online',
-            '/admin/orders?activeTab=walkin',
+            '/admin/orders?tab=online',
+            '/admin/orders?tab=walkin',
             '/admin/orders/create',
             '/admin/orders/'.$order->id.'/edit',
             '/admin/items',

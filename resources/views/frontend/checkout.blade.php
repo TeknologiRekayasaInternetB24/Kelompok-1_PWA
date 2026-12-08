@@ -1,24 +1,30 @@
 @extends('layouts.app')
 
 @section('title', 'Pembayaran & Konfirmasi Pesanan')
+@section('noindex', true)
 
 @section('content')
+@php
+    // Sama dengan CheckoutService::place(): DP = round(total / 2), sisanya dibayar di toko.
+    $grandTotal = (float) ($totalAfterDiscount ?? $subtotal);
+    $dpNow = $type === 'rental' ? round($grandTotal / 2) : $grandTotal;
+    $dpAtStore = $grandTotal - $dpNow;
+    $rp = fn ($v) => 'Rp '.number_format($v, 0, ',', '.');
+@endphp
 <div class="max-w-3xl mx-auto space-y-8" x-data="{
-    paymentKind: '{{ $type === 'rental' ? 'penuh' : 'penuh' }}',
-    paymentMethod: 'bca',
-    subtotal: {{ $totalAfterDiscount ?? $subtotal }},
-    copied: false,
+    paymentKind: 'penuh',
+    paymentMethod: 'transfer',
+    grandTotal: {{ $grandTotal }},
+    dpNow: {{ $dpNow }},
     activeAccordion: 'm-banking',
-    copyToClipboard(text) {
-        navigator.clipboard.writeText(text);
-        this.copied = true;
-        setTimeout(() => this.copied = false, 2000);
-    },
     get totalAmount() {
-        if ('{{ $type }}' === 'rental' && this.paymentKind === 'dp') {
-            return Math.round(this.subtotal / 2);
-        }
-        return this.subtotal;
+        return this.paymentKind === 'dp' ? this.dpNow : this.grandTotal;
+    },
+    get atStore() {
+        return this.grandTotal - this.totalAmount;
+    },
+    rupiah(v) {
+        return 'Rp ' + new Intl.NumberFormat('id-ID').format(v);
     }
 }">
 
@@ -38,7 +44,7 @@
     </div>
 
     <!-- Order Items Summary Box -->
-    <div class="bg-white dark:bg-[#12261A] p-6 rounded-3xl border border-[var(--border)] shadow-sm space-y-4">
+    <div class="bg-[var(--surface)] p-6 rounded-3xl border border-[var(--border)] shadow-sm space-y-4">
         <h2 class="text-sm font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-2">
             <svg class="w-4 h-4 text-[var(--primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
             <span>Ringkasan Barang yang Dipesan</span>
@@ -87,7 +93,7 @@
     </div>
 
     <!-- Main Payment & Upload Form -->
-    <form method="POST" action="{{ route('checkout.process') }}" enctype="multipart/form-data" class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border border-[var(--border)] shadow-sm space-y-6">
+    <form method="POST" action="{{ route('checkout.process') }}" enctype="multipart/form-data" class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border border-[var(--border)] shadow-sm space-y-6">
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
 
@@ -116,8 +122,8 @@
                             <input type="radio" name="payment_kind" value="penuh" x-model="paymentKind" class="text-[var(--primary)] focus:ring-[var(--focus-ring)]">
                             <span class="font-bold text-xs text-[var(--text)]">Bayar Penuh (100%)</span>
                         </div>
-                        <span class="text-sm font-black text-[var(--primary)] mt-2">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
-                        <span class="text-[10px] text-[var(--text-muted)] mt-0.5">Lunas langsung tanpa sisa tagihan di toko.</span>
+                        <span class="text-sm font-black text-[var(--primary)] mt-2">{{ $rp($grandTotal) }}</span>
+                        <span class="text-xs text-[var(--text-muted)] mt-0.5">Lunas sekarang. Di toko tidak ada tagihan lagi.</span>
                     </label>
 
                     <label class="relative flex flex-col p-4 rounded-2xl border cursor-pointer transition-all" :class="paymentKind === 'dp' ? 'border-[var(--primary)] bg-[var(--surface-muted)]' : 'border-[var(--border)] bg-[var(--surface)]'">
@@ -125,8 +131,9 @@
                             <input type="radio" name="payment_kind" value="dp" x-model="paymentKind" class="text-[var(--primary)] focus:ring-[var(--focus-ring)]">
                             <span class="font-bold text-xs text-[var(--text)]">Uang Muka (DP 50%)</span>
                         </div>
-                        <span class="text-sm font-black text-[var(--primary)] mt-2">Rp {{ number_format(round($subtotal / 2), 0, ',', '.') }}</span>
-                        <span class="text-[10px] text-[var(--text-muted)] mt-0.5">Sisa 50% dilunasi saat serah terima barang di toko.</span>
+                        <span class="text-sm font-black text-[var(--primary)] mt-2">{{ $rp($dpNow) }} <span class="text-xs font-bold text-[var(--text-muted)]">sekarang</span></span>
+                        <span class="text-xs font-bold text-[var(--text)] mt-0.5">+ {{ $rp($dpAtStore) }} di toko</span>
+                        <span class="text-xs text-[var(--text-muted)] mt-0.5">Sisa 50% dibayar saat mengambil barang, sebelum barang dibawa.</span>
                     </label>
                 </div>
             </div>
@@ -142,87 +149,34 @@
         <div class="space-y-4 pt-4 border-t border-[var(--border)]">
             <div class="flex items-center justify-between">
                 <label class="block text-xs font-bold uppercase tracking-wider text-[var(--text)]">Pilih Metode Pembayaran &amp; Panduan Bank</label>
-                <span class="text-[11px] text-[var(--text-muted)]">Verifikasi Manual Admin</span>
+                <span class="text-xs text-[var(--text-muted)]">Verifikasi Manual Admin</span>
             </div>
 
-            <!-- Custom Bank Dropdown Selector (Professional SVG Vector Icon & Clean Typography) -->
             <div class="relative">
-                <select name="payment_method_select" x-model="paymentMethod" class="w-full text-xs sm:text-sm font-semibold rounded-2xl border-2 border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text)] p-3.5 pl-4 pr-10 focus:ring-2 focus:ring-[var(--focus-ring)] focus:border-[var(--primary)] shadow-sm appearance-none cursor-pointer">
-                    <option value="bca">Bank BCA — Transfer Manual / Virtual Account</option>
-                    <option value="mandiri">Bank Mandiri — Livin' by Mandiri / ATM</option>
-                    <option value="bni">Bank BNI — Mobile Banking / ATM</option>
-                    <option value="bri">Bank BRI — BRImo / Internet Banking</option>
-                    <option value="qris">QRIS Statis — GoPay, OVO, Dana, ShopeePay &amp; Semua E-Wallet</option>
+                <select name="payment_method" x-model="paymentMethod" class="w-full text-xs sm:text-sm font-semibold rounded-2xl border-2 border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text)] p-3.5 pl-4 pr-10 focus:ring-2 focus:ring-[var(--focus-ring)] focus:border-[var(--primary)] shadow-sm appearance-none cursor-pointer">
+                    <option value="transfer">Transfer bank</option>
+                    <option value="qris">QRIS: GoPay, OVO, DANA, ShopeePay &amp; e-wallet lain</option>
                 </select>
                 <div class="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-[var(--text-muted)]">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </div>
-                <!-- Hidden input mapped to backend payment method -->
-                <input type="hidden" name="payment_method" :value="paymentMethod === 'qris' ? 'qris' : 'transfer'">
             </div>
 
-            <!-- Detail Bank Card with Copy Account Number -->
             <div class="p-5 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] space-y-4">
-                
-                <!-- If BCA -->
-                <div x-show="paymentMethod === 'bca'" class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Bank BCA</span>
-                            <h4 class="font-mono font-black text-lg text-[var(--text)]">123-456-7890</h4>
-                            <p class="text-xs text-[var(--text-muted)]">Atas Nama: <strong>ADZRA CAMPING MALANG</strong></p>
-                        </div>
-                        <button type="button" @click="copyToClipboard('1234567890')" class="btn-primary py-1.5 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-                            <span x-text="copied ? 'Tersalin!' : 'Salin No. Rekening'"></span>
-                        </button>
-                    </div>
-                </div>
 
-                <!-- If Mandiri -->
-                <div x-show="paymentMethod === 'mandiri'" class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Bank Mandiri</span>
-                            <h4 class="font-mono font-black text-lg text-[var(--text)]">987-654-3210</h4>
-                            <p class="text-xs text-[var(--text-muted)]">Atas Nama: <strong>ADZRA CAMPING MALANG</strong></p>
-                        </div>
-                        <button type="button" @click="copyToClipboard('9876543210')" class="btn-primary py-1.5 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-                            <span x-text="copied ? 'Tersalin!' : 'Salin No. Rekening'"></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- If BNI -->
-                <div x-show="paymentMethod === 'bni'" class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Bank BNI</span>
-                            <h4 class="font-mono font-black text-lg text-[var(--text)]">023-456-7891</h4>
-                            <p class="text-xs text-[var(--text-muted)]">Atas Nama: <strong>ADZRA CAMPING MALANG</strong></p>
-                        </div>
-                        <button type="button" @click="copyToClipboard('0234567891')" class="btn-primary py-1.5 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-                            <span x-text="copied ? 'Tersalin!' : 'Salin No. Rekening'"></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- If BRI -->
-                <div x-show="paymentMethod === 'bri'" class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">Bank BRI</span>
-                            <h4 class="font-mono font-black text-lg text-[var(--text)]">034-101-002345-501</h4>
-                            <p class="text-xs text-[var(--text-muted)]">Atas Nama: <strong>ADZRA CAMPING MALANG</strong></p>
-                        </div>
-                        <button type="button" @click="copyToClipboard('034101002345501')" class="btn-primary py-1.5 px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-                            <span x-text="copied ? 'Tersalin!' : 'Salin No. Rekening'"></span>
-                        </button>
-                    </div>
+                {{-- Rekening diambil dari Pengaturan (owner), bukan ditulis di halaman --}}
+                <div x-show="paymentMethod === 'transfer'" class="space-y-1">
+                    <span class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Rekening tujuan</span>
+                    @if (filled($bankInfo = \App\Models\Setting::get('bank_info')))
+                        <p class="font-mono font-bold text-sm sm:text-base text-[var(--text)] whitespace-pre-line select-all">{{ $bankInfo }}</p>
+                    @else
+                        <p class="text-sm text-[var(--text)]">Nomor rekening belum diatur. Hubungi admin lewat WhatsApp sebelum transfer.</p>
+                    @endif
                 </div>
 
                 <!-- If QRIS -->
                 <div x-show="paymentMethod === 'qris'" class="space-y-3 text-center">
-                    <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block">QRIS Standar Indonesia (NMID: ID1020030040)</span>
+                    <span class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider block">QRIS Adzra Camping</span>
                     <div class="inline-block p-3 bg-white rounded-2xl border border-[var(--border)] shadow-md">
                         <img src="{{ \App\Models\Setting::get('qris_image_url') }}" alt="QRIS Adzra" class="w-48 h-48 object-contain mx-auto">
                     </div>
@@ -230,20 +184,30 @@
                 </div>
 
                 <!-- Total Payment Summary Display -->
-                <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between text-xs font-bold text-[var(--text)]">
-                    <span>Jumlah yang Harus Dibayar:</span>
-                    <span class="text-base text-[var(--primary)] font-black" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(totalAmount)"></span>
+                <div class="pt-3 border-t border-[var(--border)] space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between font-bold text-[var(--text)]">
+                        <span x-text="paymentKind === 'dp' ? 'Transfer sekarang (DP 50%):' : 'Transfer sekarang (lunas):'">Transfer sekarang:</span>
+                        <span class="text-base text-[var(--primary)] font-black" x-text="rupiah(totalAmount)">{{ $rp($grandTotal) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[var(--text-muted)]" x-show="atStore > 0" x-cloak>
+                        <span>Dibayar di toko saat pengambilan:</span>
+                        <span class="font-bold text-[var(--text)]" x-text="rupiah(atStore)"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-[var(--text-muted)]">
+                        <span>Total pesanan:</span>
+                        <span class="font-bold">{{ $rp($grandTotal) }}</span>
+                    </div>
                 </div>
             </div>
 
             <!-- TUTORIAL CARA PEMBAYARAN (DROPDOWN ACCORDION SEPERTI DI BANK) -->
-            <div class="rounded-2xl border border-[var(--border)] overflow-hidden bg-white dark:bg-[#12261A]">
+            <div class="rounded-2xl border border-[var(--border)] overflow-hidden bg-[var(--surface)]">
                 <div class="p-4 bg-[var(--surface-muted)] border-b border-[var(--border)] flex items-center justify-between">
                     <h4 class="font-bold text-xs text-[var(--text)] flex items-center gap-2">
                         <svg class="w-4 h-4 text-[var(--primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                         <span>Panduan &amp; Tutorial Langkah Pembayaran</span>
                     </h4>
-                    <span class="text-[10px] text-[var(--text-muted)]">Pilih Kanal</span>
+                    <span class="text-xs text-[var(--text-muted)]">Pilih Kanal</span>
                 </div>
 
                 <div class="divide-y divide-[var(--border)] text-xs text-[var(--text)]">
@@ -257,7 +221,7 @@
                             </span>
                             <span x-text="activeAccordion === 'm-banking' ? '▲' : '▼'" class="text-xs text-[var(--text-muted)]"></span>
                         </button>
-                        <div x-show="activeAccordion === 'm-banking'" x-cloak class="p-4 bg-[var(--surface-muted)]/50 space-y-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        <div x-show="activeAccordion === 'm-banking'" x-cloak class="p-4 bg-[var(--surface-muted)]/50 space-y-2 text-xs leading-relaxed text-[var(--text-muted)]">
                             <ol class="list-decimal pl-4 space-y-1">
                                 <li>Buka aplikasi Mobile Banking di smartphone Anda dan lakukan login.</li>
                                 <li>Pilih menu <strong>Transfer</strong> &gt; <strong>Antar Rekening Bank</strong> (atau sesama bank).</li>
@@ -279,7 +243,7 @@
                             </span>
                             <span x-text="activeAccordion === 'atm' ? '▲' : '▼'" class="text-xs text-[var(--text-muted)]"></span>
                         </button>
-                        <div x-show="activeAccordion === 'atm'" x-cloak class="p-4 bg-[var(--surface-muted)]/50 space-y-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        <div x-show="activeAccordion === 'atm'" x-cloak class="p-4 bg-[var(--surface-muted)]/50 space-y-2 text-xs leading-relaxed text-[var(--text-muted)]">
                             <ol class="list-decimal pl-4 space-y-1">
                                 <li>Masukkan kartu ATM dan 6 digit PIN kartu Anda di mesin ATM terdekat.</li>
                                 <li>Pilih menu <strong>Transaksi Lainnya</strong> &gt; <strong>Transfer</strong>.</li>
@@ -300,7 +264,7 @@
                             </span>
                             <span x-text="activeAccordion === 'qris' ? '▲' : '▼'" class="text-xs text-[var(--text-muted)]"></span>
                         </button>
-                        <div x-show="activeAccordion === 'qris'" x-cloak class="p-4 bg-[var(--surface-muted)]/50 space-y-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        <div x-show="activeAccordion === 'qris'" x-cloak class="p-4 bg-[var(--surface-muted)]/50 space-y-2 text-xs leading-relaxed text-[var(--text-muted)]">
                             <ol class="list-decimal pl-4 space-y-1">
                                 <li>Buka aplikasi e-wallet pilihan Anda (GoPay, DANA, OVO, ShopeePay).</li>
                                 <li>Ketuk tombol <strong>Bayar / Pay / Scan QR</strong>.</li>
@@ -321,8 +285,8 @@
                 Unggah Bukti Pembayaran <span class="text-red-500">*</span>
             </label>
             <input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required class="block w-full text-xs text-[var(--text)] file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[var(--primary)] file:text-[var(--on-primary)] hover:file:opacity-90 cursor-pointer border border-[var(--border)] rounded-xl bg-[var(--bg)] p-1">
-            <p class="text-[11px] text-[var(--text-muted)]">
-                Format: JPG, JPEG, PNG, atau PDF. Maksimal ukuran file 2 MB.
+            <p class="text-xs text-[var(--text-muted)]">
+                Format: JPG, JPEG, PNG, atau PDF. Maksimal ukuran file 5 MB.
             </p>
         </div>
 

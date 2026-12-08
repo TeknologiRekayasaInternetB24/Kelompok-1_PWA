@@ -189,6 +189,7 @@ class OrderFlowTest extends TestCase
             'start_date' => today()->addDay()->toDateString(), 'end_date' => today()->addDays(3)->toDateString(),
         ])->assertOk();
         $secondCart = session()->all();
+        $this->flushSession(); // pelanggan pertama punya sesi sendiri
 
         $this->checkoutRental($first, $item, 1);
 

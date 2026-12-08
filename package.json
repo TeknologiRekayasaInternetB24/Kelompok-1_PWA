@@ -2,12 +2,13 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && vite build -c vite.admin.config.js",
         "dev": "vite"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/typography": "^0.5.20",
+        "@tailwindcss/vite": "^4.3.5",
         "autoprefixer": "^10.6.2",
         "axios": "^1.7.4",
         "concurrently": "^9.0.1",

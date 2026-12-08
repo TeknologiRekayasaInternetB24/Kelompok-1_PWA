@@ -12,7 +12,7 @@
     // Pembuat transaksi (walk-in), atau staf yang sedang mencetak. Jangan pakai nama
     // pelanggan yang sedang login.
     $staff = $first->creator?->name
-        ?? (auth()->user()?->hasAnyRole(['owner', 'admin']) ? auth()->user()->name : 'Petugas Toko');
+        ?? (auth()->user()?->can('akses panel') ? auth()->user()->name : 'Petugas Toko');
 @endphp
 
 <div class="section-box">
@@ -25,7 +25,7 @@
             </td>
             <td style="width: 35%; text-align: right;">
                 <div class="badge-type">{{ $copy ?? ($hasRental ? 'Nota sewa' : 'Nota pembelian') }}</div>
-                <div style="font-size: 12px; font-weight: bold; margin-top: 4px; color: #255238;">#{{ $number }}</div>
+                <div style="font-size: 12px; font-weight: bold; margin-top: 4px; color: {{ $c[700] }};">#{{ $number }}</div>
                 @if ($orders->count() > 1)
                     <div style="font-size: 8px; color: #555;">
                         @foreach ($orders as $o){{ $o->type === 'rental' ? 'Sewa' : 'Beli' }} {{ $o->order_no }}@if (! $loop->last)<br>@endif @endforeach
@@ -94,7 +94,7 @@
             </tr>
             <tr class="total-row">
                 <td style="text-align: right;">Sudah Terbayar:</td>
-                <td style="text-align: right; color: #255238;">{{ $rupiah($paid) }}</td>
+                <td style="text-align: right; color: {{ $c[700] }};">{{ $rupiah($paid) }}</td>
             </tr>
             @if ($remaining > 0)
                 <tr class="total-row">

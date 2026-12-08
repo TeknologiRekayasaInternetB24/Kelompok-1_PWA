@@ -91,6 +91,8 @@ class CartService
         }
 
         $isBundle = $product instanceof Bundle;
+        $key = ($isBundle ? 'bundle_' : 'item_').$product->id.'_'.$start.'_'.$end;
+        $qty += $lines[$key]['qty'] ?? 0;
         $available = $isBundle
             ? $this->stock->availableForBundle($product, $start, $end)
             : $this->stock->availableForItem($product, $start, $end);
@@ -99,7 +101,6 @@ class CartService
             throw new CartException("Stok {$product->name} tidak mencukupi untuk rentang tanggal tersebut (tersedia: {$available}).");
         }
 
-        $key = ($isBundle ? 'bundle_' : 'item_').$product->id.'_'.$start.'_'.$end;
         $lines[$key] = [
             'kind' => $isBundle ? 'bundle' : 'item',
             'bundle_id' => $isBundle ? $product->id : null,

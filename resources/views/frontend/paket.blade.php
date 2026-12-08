@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Paket Bundle Camping Hemat')
+@section('title', 'Paket Sewa Camping')
+@section('description', 'Paket sewa camping berisi tenda, sleeping bag, matras, dan kompor dalam satu harga harian, lebih murah daripada menyewa satu per satu. Ambil di toko Pacet.')
 
 @section('content')
 <div class="space-y-8">
 
     <div class="text-center max-w-2xl mx-auto space-y-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Solusi Lengkap & Anti Ribet</span>
         <h1 class="text-3xl sm:text-4xl font-black text-[var(--text)]">Paket Bundle Camping</h1>
         <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-            Paket peralatan gabungan yang sudah dihitung sesuai kebutuhan kelompok pendakian Anda dengan harga sewa harian jauh lebih hemat.
+            Tenda, sleeping bag, matras, dan kompor dalam satu paket. Harga sewa hariannya lebih murah daripada menyewa barang yang sama satu per satu.
         </p>
     </div>
 
@@ -40,7 +40,7 @@
                                             <svg class="w-3.5 h-3.5 text-[var(--secondary)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                             <span>{{ $bi->item->name ?? 'Barang' }}</span>
                                         </div>
-                                        <span class="font-bold text-[var(--text-muted)]">{{ $bi->qty }} Unit</span>
+                                        <span class="font-bold text-[var(--text-muted)] whitespace-nowrap shrink-0">{{ $bi->qty }} Unit</span>
                                     </li>
                                 @endforeach
                             </ul>

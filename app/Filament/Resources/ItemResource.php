@@ -2,11 +2,27 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Textarea;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Actions\EditAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\ItemResource\Pages\ListItems;
+use App\Filament\Resources\ItemResource\Pages\CreateItem;
+use App\Filament\Resources\ItemResource\Pages\EditItem;
 use App\Filament\Resources\ItemResource\Pages;
+use App\Filament\DeleteApproval;
 use App\Models\Item;
 use App\Models\Setting;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -15,27 +31,32 @@ class ItemResource extends Resource
 {
     protected static ?string $model = Item::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-cube';
-    protected static ?string $navigationGroup = 'Inventaris & Toko';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cube';
+    protected static string | \UnitEnum | null $navigationGroup = 'Inventaris & Toko';
     protected static ?string $navigationLabel = 'Alat & Barang';
 
-    public static function form(Form $form): Form
+    public static function getNavigationBadge(): ?string
     {
-        return $form
-            ->schema([
-                Forms\Components\Section::make('Informasi Dasar Barang')
+        return DeleteApproval::badge(Item::class);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Section::make('Informasi Dasar Barang')
                     ->schema([
-                        Forms\Components\Select::make('category_id')
+                        Select::make('category_id')
                             ->relationship('category', 'name')
                             ->required()
                             ->label('Kategori')
                             ->searchable()
                             ->preload(),
-                        Forms\Components\TextInput::make('name')
+                        TextInput::make('name')
                             ->required()
                             ->label('Nama Barang')
                             ->maxLength(255),
-                        Forms\Components\Select::make('type')
+                        Select::make('type')
                             ->options([
                                 'rental' => 'Persewaan (Rental)',
                                 'sale' => 'Penjualan (Sale)',
@@ -43,28 +64,33 @@ class ItemResource extends Resource
                             ->required()
                             ->default('rental')
                             ->label('Tipe Barang'),
-                        Forms\Components\TextInput::make('price')
+                        TextInput::make('price')
                             ->required()
                             ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100000000)
                             ->prefix('Rp')
                             ->label('Tarif / Harga')
                             ->helperText('Tarif per hari untuk sewa, atau harga beli untuk barang jual'),
-                        Forms\Components\TextInput::make('stock_total')
+                        TextInput::make('stock_total')
                             ->required()
-                            ->numeric()
+                            ->integer()
+                            ->minValue(0)
+                            ->maxValue(10000)
                             ->default(0)
                             ->label('Total Stok Fisik'),
-                        Forms\Components\TextInput::make('image_url')
-                            ->url()
+                        TextInput::make('image_url')
+                            ->url()->rule('starts_with:https://')
                             ->label('URL Foto Barang (Link Eksternal)')
                             ->helperText('Masukkan tautan gambar HTTPS eksternal (Unsplash, Cloudinary, Imgur, dsb).')
                             ->maxLength(2048),
-                        Forms\Components\Toggle::make('is_active')
+                        Toggle::make('is_active')
                             ->default(true)
                             ->label('Status Aktif / Ditampilkan'),
-                        Forms\Components\Textarea::make('description')
+                        Textarea::make('description')
                             ->columnSpanFull()
                             ->rows(4)
+                            ->maxLength(5000)
                             ->label('Deskripsi Lengkap'),
                     ])->columns(2),
             ]);
@@ -74,19 +100,19 @@ class ItemResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\ImageColumn::make('image_url')
+                ImageColumn::make('image_url')
                     ->label('Foto')
                     ->circular()
                     ->defaultImageUrl('https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=150&q=80'),
-                Tables\Columns\TextColumn::make('name')
+                TextColumn::make('name')
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
                     ->label('Nama Barang'),
-                Tables\Columns\TextColumn::make('category.name')
+                TextColumn::make('category.name')
                     ->badge()
                     ->label('Kategori'),
-                Tables\Columns\TextColumn::make('type')
+                TextColumn::make('type')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'rental' => 'success',
@@ -95,34 +121,36 @@ class ItemResource extends Resource
                     })
                     ->formatStateUsing(fn ($state) => $state === 'rental' ? 'Sewa' : 'Jual')
                     ->label('Tipe'),
-                Tables\Columns\TextColumn::make('price')
+                TextColumn::make('price')
                     ->money('IDR')
                     ->sortable()
                     ->label('Harga / Tarif'),
-                Tables\Columns\TextColumn::make('stock_total')
+                TextColumn::make('stock_total')
                     ->numeric()
                     ->sortable()
                     ->label('Stok Total'),
-                Tables\Columns\IconColumn::make('is_active')
+                IconColumn::make('is_active')
                     ->boolean()
                     ->label('Aktif'),
+                DeleteApproval::column(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('type')
+                SelectFilter::make('type')
                     ->options([
                         'rental' => 'Sewa',
                         'sale' => 'Jual',
                     ]),
-                Tables\Filters\SelectFilter::make('category')
+                SelectFilter::make('category')
                     ->relationship('category', 'name'),
+                DeleteApproval::filter(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                ...DeleteApproval::actions(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -130,9 +158,9 @@ class ItemResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListItems::route('/'),
-            'create' => Pages\CreateItem::route('/create'),
-            'edit' => Pages\EditItem::route('/{record}/edit'),
+            'index' => ListItems::route('/'),
+            'create' => CreateItem::route('/create'),
+            'edit' => EditItem::route('/{record}/edit'),
         ];
     }
 }

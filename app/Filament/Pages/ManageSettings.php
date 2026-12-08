@@ -2,39 +2,43 @@
 
 namespace App\Filament\Pages;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
 use App\Models\Setting;
 use App\Support\HeroDefaults;
 use App\Rules\SafeLink;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class ManageSettings extends Page implements HasForms
 {
     use InteractsWithForms;
 
-    protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
-    protected static ?string $navigationGroup = 'Pengaturan Sistem';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static string | \UnitEnum | null $navigationGroup = 'Pengaturan Sistem';
     protected static ?string $navigationLabel = 'Konfigurasi Toko & Hero';
     protected static ?string $title = 'Pengaturan Toko, Hero Section & Rekening';
 
-    protected static string $view = 'filament.pages.manage-settings';
+    protected string $view = 'filament.pages.manage-settings';
 
     public ?array $data = [];
 
     // RBAC: Hanya Owner yang dapat mengakses konfigurasi toko & hero (Admin dilarang)
     public static function canAccess(): bool
     {
-        return Auth::check() && Auth::user()->hasRole('owner');
+        return Auth::user()?->can('kelola pengaturan') ?? false;
     }
 
     public function mount(): void
     {
-        if (!Auth::user()->hasRole('owner')) {
+        if (! Auth::user()->can('kelola pengaturan')) {
             abort(403, 'Akses terbatas hanya untuk Owner.');
         }
 
@@ -47,13 +51,11 @@ class ManageSettings extends Page implements HasForms
             'qris_image_url' => Setting::get('qris_image_url'),
             'expire_hours' => Setting::get('expire_hours', 6),
             'terms_and_conditions' => Setting::get('terms_and_conditions'),
-            'image_domains' => Setting::get('image_domains'),
             'social_instagram' => Setting::get('social_instagram'),
             'social_tiktok' => Setting::get('social_tiktok'),
             'social_facebook' => Setting::get('social_facebook'),
 
             // Hero Section Settings (Dikelola oleh Owner)
-            'hero_badge' => Setting::get('hero_badge', HeroDefaults::BADGE),
             'hero_title' => Setting::get('hero_title', HeroDefaults::TITLE),
             'hero_subtitle' => Setting::get('hero_subtitle', HeroDefaults::SUBTITLE),
             'hero_bg_image' => Setting::get('hero_bg_image', HeroDefaults::IMAGE),
@@ -64,107 +66,105 @@ class ManageSettings extends Page implements HasForms
         ]);
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Section::make('Hero Section Beranda (Layar Penuh / Full Screen)')
-                    ->description('Sesuaikan teks headline, subjudul, dan background foto hero yang tampil di halaman depan website.')
+        return $schema
+            ->components([
+                Section::make('Hero Beranda')
+                    ->description('Judul, subjudul, foto barang, dan dua tombol di bagian paling atas beranda.')
                     ->schema([
-                        Forms\Components\TextInput::make('hero_badge')
-                            ->required()
-                            ->label('Label Badge Atas')
-                            ->columnSpanFull(),
-                        Forms\Components\TextInput::make('hero_title')
+                        TextInput::make('hero_title')
                             ->required()
                             ->label('Judul Utama Hero (Headline)')
                             ->columnSpanFull(),
-                        Forms\Components\Textarea::make('hero_subtitle')
+                        Textarea::make('hero_subtitle')
                             ->rows(3)
                             ->required()
                             ->label('Deskripsi Subjudul Hero')
                             ->columnSpanFull(),
-                        Forms\Components\TextInput::make('hero_bg_image')
+                        TextInput::make('hero_bg_image')
                             ->url()
-                            ->label('URL Foto Latar Belakang Hero (Full Screen Image)')
-                            ->helperText('Gunakan tautan gambar pemandangan gunung/outdoor beresolusi tinggi (Unsplash/CDN) minimal 1920x1080.')
+                            ->label('URL Foto Hero')
+                            ->helperText('Foto barang atau toko Adzra. Ditampilkan tegak (4:5) di desktop dan mendatar di HP, jadi letakkan objek di tengah. Lebar minimal 1200 px.')
                             ->columnSpanFull(),
-                        Forms\Components\TextInput::make('hero_cta_primary_text')
+                        TextInput::make('hero_cta_primary_text')
                             ->required()
                             ->label('Teks Tombol Utama'),
-                        Forms\Components\TextInput::make('hero_cta_primary_url')
+                        TextInput::make('hero_cta_primary_url')
                             ->required()
                             ->maxLength(255)
                             ->rule(new SafeLink)
                             ->label('Link Tombol Utama'),
-                        Forms\Components\TextInput::make('hero_cta_secondary_text')
+                        TextInput::make('hero_cta_secondary_text')
                             ->required()
                             ->label('Teks Tombol Kedua'),
-                        Forms\Components\TextInput::make('hero_cta_secondary_url')
+                        TextInput::make('hero_cta_secondary_url')
                             ->required()
                             ->maxLength(255)
                             ->rule(new SafeLink)
                             ->label('Link Tombol Kedua'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Identitas Toko & Kontak')
+                Section::make('Identitas Toko & Kontak')
                     ->schema([
-                        Forms\Components\TextInput::make('store_name')
+                        TextInput::make('store_name')
                             ->required()
                             ->label('Nama Toko'),
-                        Forms\Components\TextInput::make('whatsapp_number')
+                        TextInput::make('whatsapp_number')
                             ->required()
                             ->prefix('+')
+                            ->rule('regex:/^[1-9][0-9]{8,14}$/')
+                            ->validationMessages(['regex' => 'Isi angka saja dengan kode negara, contoh 6281234567890.'])
                             ->helperText('Contoh format: 6281234567890 (tanpa tanda + atau spasi)')
                             ->label('No. WhatsApp Admin Toko'),
-                        Forms\Components\TextInput::make('store_phone')
+                        TextInput::make('store_phone')
                             ->label('No. Telepon Toko'),
-                        Forms\Components\TextInput::make('expire_hours')
-                            ->numeric()
+                        TextInput::make('expire_hours')
+                            ->required()
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(72)
                             ->default(6)
                             ->suffix('Jam')
                             ->label('Batas Kedaluwarsa Booking'),
-                        Forms\Components\Textarea::make('store_address')
+                        Textarea::make('store_address')
                             ->columnSpanFull()
                             ->rows(2)
                             ->label('Alamat Fisik Toko'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Sosial Media')
+                Section::make('Sosial Media')
                     ->description('Tampil sebagai ikon di footer website. Kosongkan yang tidak dipakai.')
                     ->schema([
-                        Forms\Components\TextInput::make('social_instagram')
+                        TextInput::make('social_instagram')
                             ->label('Instagram')
                             ->placeholder('https://instagram.com/adzracamping')
                             ->url()->rule('starts_with:https://')->maxLength(255),
-                        Forms\Components\TextInput::make('social_tiktok')
+                        TextInput::make('social_tiktok')
                             ->label('TikTok')
                             ->placeholder('https://tiktok.com/@adzracamping')
                             ->url()->rule('starts_with:https://')->maxLength(255),
-                        Forms\Components\TextInput::make('social_facebook')
+                        TextInput::make('social_facebook')
                             ->label('Facebook')
                             ->placeholder('https://facebook.com/adzracamping')
                             ->url()->rule('starts_with:https://')->maxLength(255),
                     ])->columns(3),
 
-                Forms\Components\Section::make('Rekening & Pembayaran Manual')
+                Section::make('Rekening & Pembayaran Manual')
                     ->schema([
-                        Forms\Components\Textarea::make('bank_info')
+                        Textarea::make('bank_info')
                             ->rows(3)
                             ->label('Informasi Rekening Bank (BCA / Mandiri / BNI)')
                             ->helperText('Ditampilkan kepada pelanggan pada halaman checkout'),
-                        Forms\Components\TextInput::make('qris_image_url')
-                            ->url()
+                        TextInput::make('qris_image_url')
+                            ->url()->rule('starts_with:https://')->maxLength(2048)
                             ->label('URL Gambar QRIS Statis Toko')
                             ->helperText('Link HTTPS gambar QR code toko'),
                     ]),
 
-                Forms\Components\Section::make('Syarat & Ketentuan Serta Keamanan')
+                Section::make('Syarat & Ketentuan Serta Keamanan')
                     ->schema([
-                        Forms\Components\TextInput::make('image_domains')
-                            ->label('Allowlist Domain Foto Barang')
-                            ->helperText('Daftar domain tepercaya yang diperbolehkan untuk foto produk (mencegah SSRF)'),
-                        Forms\Components\Textarea::make('terms_and_conditions')
+                        Textarea::make('terms_and_conditions')
                             ->rows(8)
                             ->columnSpanFull()
                             ->label('Teks Syarat & Ketentuan Sewa (Muncul di Popup Persetujuan)'),
@@ -175,15 +175,18 @@ class ManageSettings extends Page implements HasForms
 
     public function save(): void
     {
-        if (!Auth::user()->hasRole('owner')) {
+        if (! Auth::user()->can('kelola pengaturan')) {
             abort(403);
         }
 
         $state = $this->form->getState();
+        // Hanya nama isian yang berubah; nilainya (mis. rekening) tidak masuk log
+        $changed = array_keys(array_filter($state, fn ($val, $key) => (string) Setting::get($key) !== (string) $val, ARRAY_FILTER_USE_BOTH));
 
         foreach ($state as $key => $val) {
             Setting::set($key, $val);
         }
+        Log::notice('settings.updated', ['changed' => $changed]);
 
         Notification::make()
             ->title('Pengaturan toko & hero section berhasil disimpan!')

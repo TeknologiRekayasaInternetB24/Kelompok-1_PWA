@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use Filament\Tables\Columns\TextColumn;
 use App\Models\SiteVisit;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -17,7 +18,7 @@ class VisitorOriginWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return Auth::check() && Auth::user()->hasRole('owner');
+        return Auth::user()?->can('lihat laporan') ?? false;
     }
 
     public function table(Table $table): Table
@@ -28,22 +29,22 @@ class VisitorOriginWidget extends BaseWidget
             )
             ->heading('Kunjungan terbaru')
             ->columns([
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->date('d/m/Y')
                     ->label('Tanggal'),
-                Tables\Columns\TextColumn::make('referrer')
+                TextColumn::make('referrer')
                     ->placeholder('Langsung')
                     ->label('Asal'),
-                Tables\Columns\TextColumn::make('path')
+                TextColumn::make('path')
                     ->formatStateUsing(fn ($state) => '/' . ltrim($state, '/'))
                     ->label('Halaman'),
-                Tables\Columns\TextColumn::make('device')
+                TextColumn::make('device')
                     ->placeholder('—')
                     ->label('Perangkat'),
-                Tables\Columns\TextColumn::make('city')
+                TextColumn::make('city')
                     ->placeholder('—')
                     ->label('Perkiraan kota'),
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->time('H:i:s')
                     ->label('Jam'),
             ])

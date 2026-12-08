@@ -2,12 +2,12 @@
 
 namespace App\Providers\Filament;
 
+use Filament\Support\Enums\Width;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Tables\Table;
@@ -20,29 +20,29 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
 {
-    /** Skala hijau Adzra (brief §2.1), dipetakan ke 11 langkah Filament. */
+    /** Skala hijau zaitun Adzra (sama dengan adzra-* di tailwind.config.js), dipetakan ke 11 langkah Filament. */
     private const GREEN = [
-        50 => '#E3EFE7',
-        100 => '#C2DDCD',
-        200 => '#93C4A8',
-        300 => '#62A67F',
-        400 => '#3E8A5E',
-        500 => '#2F6B49',
-        600 => '#255238',
-        700 => '#1B3D29',
-        800 => '#12261A',
-        900 => '#0A140E',
-        950 => '#0A140E',
+        50 => '#E6EBCD',
+        100 => '#C5D89D',
+        200 => '#9CAB84',
+        300 => '#89986D',
+        400 => '#6E7C52',
+        500 => '#5F6B47',
+        600 => '#4A5638',
+        700 => '#3A4530',
+        800 => '#2F3A24',
+        900 => '#151A0F',
+        950 => '#151A0F',
     ];
 
     /**
      * Netral abu-abu dengan sedikit rona hijau (bukan skala hijau penuh), supaya
      * teks, garis, dan permukaan tidak ikut berwarna dan hijau Adzra tetap
-     * menonjol sebagai aksen. Ujung terang = cream brief (#F7F4EA) untuk latar.
+     * menonjol sebagai aksen. Ujung terang = #F5F6F1 untuk latar, sama dengan --bg situs.
      * Kontras: 500 = 5,7:1 di putih (teks kecil), 400 = 3,5:1 (ikon).
      */
     private const NEUTRAL = [
-        50 => '#F7F4EA',
+        50 => '#F5F6F1',
         100 => '#EEEFEA',
         200 => '#E1E4DF',
         300 => '#C9CEC8',
@@ -64,8 +64,8 @@ class AdminPanelProvider extends PanelProvider
             // Tanpa ->login(): staf masuk lewat /login toko (satu halaman login).
             // Tamu yang membuka /admin otomatis diarahkan ke route('login').
             ->brandName('Adzra Camping')
-            ->font('Plus Jakarta Sans')
-            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->font('Nunito')
+            ->viteTheme('resources/css/filament/admin/theme.css', 'build-admin')
             // Hijau Adzra = merek & aksi utama. Status punya warna sendiri, selalu
             // dengan ikon + teks: kuning menunggu, biru info/terjadwal, merah masalah.
             ->colors([
@@ -84,11 +84,10 @@ class AdminPanelProvider extends PanelProvider
                 'Pengaturan Sistem',
             ])
             ->sidebarCollapsibleOnDesktop()
-            ->maxContentWidth(MaxWidth::Full)
+            ->maxContentWidth(Width::Full)
             // Rupiah format Indonesia (Rp 100.000,00), bukan IDR 100,000.00.
             ->bootUsing(function (): void {
-                Table::$defaultCurrency = 'IDR';
-                Table::$defaultNumberLocale = 'id';
+                Table::configureUsing(fn (Table $table) => $table->defaultCurrency('IDR')->defaultNumberLocale('id'));
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

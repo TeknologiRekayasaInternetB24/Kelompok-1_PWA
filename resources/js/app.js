@@ -1,57 +1,21 @@
 import './bootstrap';
 
-// Dark mode initialization & toggle handler
+// Tema: hanya terang (bawaan) dan gelap. Pilihan disimpan di localStorage.
 function applyTheme() {
-    const saved = localStorage.getItem('adzra-theme');
-    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-    if (saved === 'dark') {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        document.documentElement.removeAttribute('data-system-dark');
-    } else if (saved === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-        document.documentElement.removeAttribute('data-system-dark');
-    } else {
-        document.documentElement.removeAttribute('data-theme');
-        if (systemDark) {
-            document.documentElement.setAttribute('data-system-dark', 'true');
-        } else {
-            document.documentElement.removeAttribute('data-system-dark');
-        }
-    }
+    const dark = localStorage.getItem('adzra-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
 }
 
-// Initial check
-applyTheme();
-
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (!localStorage.getItem('adzra-theme')) {
-        applyTheme();
-    }
-});
-
 window.setAdzraTheme = function(mode) {
-    if (mode === 'system') {
-        localStorage.removeItem('adzra-theme');
-    } else {
-        localStorage.setItem('adzra-theme', mode);
-    }
+    localStorage.setItem('adzra-theme', mode === 'dark' ? 'dark' : 'light');
     applyTheme();
 };
 
-// Anti-Spam Debounce Tracking per Form
-const pendingRequests = new WeakSet();
-
-// AJAX Add to Cart with Anti-Spam Guard & Flying Badge Animation
+// Tambah ke keranjang tanpa pindah halaman. Tombol dinonaktifkan selama permintaan berjalan (cegah klik ganda).
 window.submitAddToCart = async function(formElement) {
-    if (pendingRequests.has(formElement)) {
-        return;
-    }
-    pendingRequests.add(formElement);
-
-    const formData = new FormData(formElement);
     const submitBtn = formElement.querySelector('button[type="submit"]');
-    const originalText = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn?.disabled) return;
+    const formData = new FormData(formElement);
 
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -77,6 +41,11 @@ window.submitAddToCart = async function(formElement) {
             return;
         }
 
+        if (response.status === 403) {
+            showToast('Akun staf tidak bisa belanja. Masuk dengan akun pelanggan.', 'error');
+            return;
+        }
+
         const data = await response.json();
 
         if (response.ok && data.success) {
@@ -90,9 +59,9 @@ window.submitAddToCart = async function(formElement) {
 
             const cartBtn = document.getElementById('navbar-cart-btn');
             if (cartBtn) {
-                cartBtn.classList.add('scale-125', 'bg-[#3E8A5E]', 'text-white');
+                cartBtn.classList.add('scale-125', 'bg-adzra-500', 'text-white');
                 setTimeout(() => {
-                    cartBtn.classList.remove('scale-125', 'bg-[#3E8A5E]', 'text-white');
+                    cartBtn.classList.remove('scale-125', 'bg-adzra-500', 'text-white');
                 }, 400);
             }
 
@@ -104,11 +73,9 @@ window.submitAddToCart = async function(formElement) {
         showToast('Koneksi sibuk, coba beberapa saat lagi.', 'error');
     } finally {
         setTimeout(() => {
-            pendingRequests.delete(formElement);
             if (submitBtn) {
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
-                submitBtn.innerHTML = originalText;
             }
         }, 400);
     }
@@ -140,7 +107,7 @@ function showToast(message, type = 'success') {
     }
 
     const toast = document.createElement('div');
-    toast.className = `toast-card pointer-events-auto bg-white dark:bg-[#12261A] p-4 rounded-2xl border-2 shadow-2xl flex items-start gap-3.5 text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100 transition-all duration-300 transform -translate-y-4 opacity-0 ${
+    toast.className = `toast-card pointer-events-auto bg-[var(--surface)] p-4 rounded-2xl border-2 shadow-2xl flex items-start gap-3.5 text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100 transition-all duration-300 transform -translate-y-4 opacity-0 ${
         type === 'success' ? 'border-emerald-500' : 'border-red-500'
     }`;
 
@@ -200,7 +167,7 @@ window.acceptCookies = function() {
 
 window.declineCookies = function() {
     localStorage.setItem('adzra_cookie_consent', 'declined');
-    document.cookie = "adzra_cookie_consent=declined; path=/; max-age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax";
+    document.cookie = "adzra_cookie_consent=declined; path=/; max-age=" + (60 * 60 * 24 * 365) + "; SameSite=Lax";
     const banner = document.getElementById('cookie-consent-banner');
     if (banner) banner.remove();
 };
@@ -299,7 +266,8 @@ document.addEventListener('submit', (e) => {
     showPageLoader();
 });
 
-// Halaman siap: tunggu gambar (event load), tapi paling lama 4 detik setelah HTML siap.
+// Halaman siap begitu HTML + CSS siap. Gambar dimuat bertahap di belakang; jangan
+// menahan konten di balik layar muat sampai semua foto selesai diunduh.
 let pageReady = false;
 function markPageReady() {
     if (pageReady) return;
@@ -307,8 +275,11 @@ function markPageReady() {
     hidePageLoader();
 }
 
-window.addEventListener('load', markPageReady);
-document.addEventListener('DOMContentLoaded', () => setTimeout(markPageReady, 4000));
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', markPageReady);
+} else {
+    markPageReady();
+}
 
 // Kembali lewat tombol Back (halaman dipulihkan dari BFCache): sembunyikan lagi.
 window.addEventListener('pageshow', (e) => {

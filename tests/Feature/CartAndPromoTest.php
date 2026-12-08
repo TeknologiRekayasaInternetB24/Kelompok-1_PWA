@@ -25,7 +25,7 @@ class CartAndPromoTest extends TestCase
 
     public function test_can_apply_and_remove_promo_code(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->pelanggan()->create());
         $item = $this->addRental(2);
         $subtotal = (int) $item->price * 2;
 
@@ -48,7 +48,7 @@ class CartAndPromoTest extends TestCase
 
     public function test_unknown_promo_code_is_rejected(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->pelanggan()->create());
         $this->addRental();
 
         $this->postJson(route('cart.promo.apply'), ['promo_code' => 'PROMODISKON'])
@@ -60,7 +60,7 @@ class CartAndPromoTest extends TestCase
 
     public function test_promo_html_payload_is_rejected_by_validation(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->pelanggan()->create());
         $this->addRental();
 
         $this->postJson(route('cart.promo.apply'), ['promo_code' => '<img src=x onerror=alert(1)>'])
@@ -69,7 +69,7 @@ class CartAndPromoTest extends TestCase
 
     public function test_expired_or_exhausted_promo_is_rejected(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->pelanggan()->create());
         $this->addRental();
 
         PromoCode::create(['code' => 'LAMA', 'type' => 'fixed', 'value' => 5000, 'ends_at' => now()->subDay()]);

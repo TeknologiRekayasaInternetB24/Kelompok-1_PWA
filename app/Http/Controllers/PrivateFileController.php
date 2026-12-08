@@ -44,7 +44,7 @@ class PrivateFileController extends Controller
             abort(404, 'File bukti pembayaran tidak ditemukan.');
         }
 
-        // response()->file() memaksa Cache-Control "public"; kirim isi langsung (maks 2 MB) agar tetap private/no-store
+        // response()->file() memaksa Cache-Control "public"; kirim isi langsung (maks 5 MB) agar tetap private/no-store
         return response($disk->get($payment->proof_path), 200, [
             'Content-Type' => $disk->mimeType($payment->proof_path) ?: 'application/octet-stream',
             ...self::HEADERS,

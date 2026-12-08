@@ -7,23 +7,12 @@ use App\Models\Order;
 use App\Services\KtpStorage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /** Pesanan milik pelanggan (PRD FR-08, FR-09, FR-16). Otorisasi lewat OrderPolicy di route. */
 class OrderController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $orders = $request->user()->orders()
-            ->with(['orderItems', 'payments'])
-            ->latest()
-            ->paginate(10);
-
-        return view('frontend.pesanan_saya', compact('orders'));
-    }
-
     public function show(Order $order): View
     {
         $order->load(['orderItems', 'payments', 'identityDocument', 'user']);

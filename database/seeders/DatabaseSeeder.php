@@ -70,14 +70,13 @@ class DatabaseSeeder extends Seeder
         // 3. Settings Default
         $defaultSettings = [
             'store_name' => 'Adzra Camping Equipment',
-            'store_address' => 'Jl. Merbabu No. 12, Malang, Jawa Timur',
+            'store_address' => 'Sebelah bank BRI pasar pandan, masuk Gang ke barat, Njarum, Pandanarum, Kec. Pacet, Kabupaten Mojokerto, Jawa Timur 61374',
             'store_phone' => '081234567890',
             'whatsapp_number' => '6281234567890',
             'bank_info' => "Bank BCA: 123-456-7890 a/n Adzra Camping\nBank Mandiri: 987-654-3210 a/n Adzra Camping",
             'qris_image_url' => 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80',
             'expire_hours' => '6',
             'terms_and_conditions' => "SYARAT DAN KETENTUAN PENYEWAAN ADZRA CAMPING EQUIPMENT\n\n1. Identitas Penyewa: Penyewa wajib menunjukkan dan mengunggah foto KTP asli yang masih berlaku saat pengambilan alat di toko. Data KTP disimpan secara terenkripsi dan dihapus otomatis setelah seluruh alat dikembalikan dalam kondisi baik dan transaksi selesai (UU PDP No. 27/2022).\n2. Pembayaran & Uang Muka: Booking dianggap sah setelah bukti pembayaran (DP minimal 50% atau Lunas) diverifikasi oleh admin. Sisa pembayaran wajib dilunasi saat serah terima barang di toko.\n3. Periode Sewa: Hitungan sewa per hari kalender. Pengambilan dapat dilakukan mulai pukul 09.00 WIB pada tanggal mulai sewa, dan pengembalian maksimal pukul 20.00 WIB pada tanggal selesai sewa.\n4. Keterlambatan: Denda overtime dihitung otomatis sebesar tarif sewa harian untuk setiap hari kalender keterlambatan.\n5. Kondisi Alat & Kerusakan: Penyewa wajib memeriksa kondisi alat bersama staf kami saat serah terima. Kerusakan alat akibat kelalaian pemakaian dikenakan biaya perbaikan/ganti rugi sesuai taksiran admin.\n6. Kehilangan Alat: Apabila alat hilang, penyewa wajib mengganti biaya senilai alat tersebut dan KTP ditahan sampai kewajiban diselesaikan.\n7. Pembatalan: Pembatalan sepihak setelah verifikasi booking tidak dapat mengembalikan uang muka (DP).\n8. Dengan menekan tombol 'Saya Setuju', penyewa menyatakan telah membaca, memahami, dan tunduk pada seluruh ketentuan ini.",
-            'image_domains' => 'images.unsplash.com, drive.google.com, res.cloudinary.com, imgur.com',
         ];
 
         foreach ($defaultSettings as $key => $val) {

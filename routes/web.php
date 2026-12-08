@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CustomerDashboardController;
 use App\Http\Controllers\KtpLinkController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderTrackingController;
@@ -28,6 +29,9 @@ Route::controller(CatalogController::class)->group(function () {
 
 // Cek pesanan publik (PRD §4.6)
 Route::get('/cek-pesanan', [OrderTrackingController::class, 'show'])->name('cek-pesanan');
+
+// Panduan pemesanan & aturan (publik)
+Route::view('/panduan', 'frontend.panduan')->name('panduan');
 Route::post('/cek-pesanan', [OrderTrackingController::class, 'search'])
     ->middleware('throttle:order-tracking')
     ->name('cek-pesanan.search');
@@ -54,31 +58,41 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    // Keranjang & promo
-    Route::controller(CartController::class)->group(function () {
-        Route::get('/cart', 'index')->name('cart');
-        Route::post('/cart/add', 'add')->middleware('throttle:30,1')->name('cart.add');
-        Route::post('/cart/remove', 'remove')->middleware('throttle:30,1')->name('cart.remove');
-        Route::post('/cart/clear', 'clear')->middleware('throttle:10,1')->name('cart.clear');
-        Route::post('/cart/promo/apply', 'applyPromo')->middleware('throttle:15,1')->name('cart.promo.apply');
-        Route::post('/cart/promo/remove', 'removePromo')->middleware('throttle:15,1')->name('cart.promo.remove');
+    // Belanja hanya untuk pelanggan: akun staf (owner/admin) tidak memakai keranjang & checkout
+    Route::middleware('permission:belanja')->group(function () {
+        // Keranjang & promo
+        Route::controller(CartController::class)->group(function () {
+            Route::get('/cart', 'index')->name('cart');
+            Route::post('/cart/add', 'add')->middleware('throttle:30,1')->name('cart.add');
+            Route::post('/cart/remove', 'remove')->middleware('throttle:30,1')->name('cart.remove');
+            Route::post('/cart/clear', 'clear')->middleware('throttle:10,1')->name('cart.clear');
+            Route::post('/cart/promo/apply', 'applyPromo')->middleware('throttle:15,1')->name('cart.promo.apply');
+            Route::post('/cart/promo/remove', 'removePromo')->middleware('throttle:15,1')->name('cart.promo.remove');
+        });
+
+        // Checkout (satu order per jenis)
+        Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+        Route::post('/checkout/process', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.process');
+
+        // Dashboard pelanggan: keranjang, pesanan berjalan + unggah KTP, riwayat (hanya milik sendiri)
+        Route::get('/akun', CustomerDashboardController::class)->name('dashboard');
+        Route::redirect('/pesanan-saya', '/akun?tab=riwayat')->name('pesanan-saya');
     });
 
-    // Checkout (satu order per jenis)
-    Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
-    Route::post('/checkout/process', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.process');
-
     // Pesanan milik pelanggan — dibatasi OrderPolicy
-    Route::get('/pesanan-saya', [OrderController::class, 'index'])->name('pesanan-saya');
     Route::get('/pesanan/{order:order_no}', [OrderController::class, 'show'])->can('view', 'order')->name('pesanan.detail');
     Route::get('/pesanan/{order:order_no}/nota', [OrderController::class, 'nota'])->can('view', 'order')->name('order.nota');
     Route::post('/pesanan/{order:order_no}/upload-ktp', [OrderController::class, 'uploadKtp'])
         ->middleware('throttle:10,1')
         ->name('order.upload-ktp');
 
-    // File privat (KTP & bukti bayar) — hanya owner/admin
-    Route::middleware('role:owner|admin')->prefix('internal/files')->group(function () {
+    // File privat (KTP & bukti bayar) — hanya staf yang mengelola pesanan
+    Route::middleware('permission:kelola pesanan')->prefix('internal/files')->group(function () {
         Route::get('/ktp/{identityDocument}', [PrivateFileController::class, 'ktp'])->name('admin.view-ktp');
         Route::get('/proof/{payment}', [PrivateFileController::class, 'paymentProof'])->name('admin.view-proof');
     });
 });
+
+// Fitur ekspor/impor Filament tidak dipakai (tabelnya tidak ada): rute bawaannya ditutup agar tidak jadi error 500.
+Route::get('/filament/exports/{export}/download', fn () => abort(404))->name('filament.exports.download');
+Route::get('/filament/imports/{import}/failed-rows/download', fn () => abort(404))->name('filament.imports.failed-rows.download');

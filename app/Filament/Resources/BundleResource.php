@@ -2,10 +2,24 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Actions\EditAction;
+use App\Filament\Resources\BundleResource\Pages\ListBundles;
+use App\Filament\Resources\BundleResource\Pages\CreateBundle;
+use App\Filament\Resources\BundleResource\Pages\EditBundle;
 use App\Filament\Resources\BundleResource\Pages;
+use App\Filament\DeleteApproval;
 use App\Models\Bundle;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -14,58 +28,72 @@ class BundleResource extends Resource
 {
     protected static ?string $model = Bundle::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-squares-plus';
-    protected static ?string $navigationGroup = 'Inventaris & Toko';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-squares-plus';
+    protected static string | \UnitEnum | null $navigationGroup = 'Inventaris & Toko';
+    public static function getNavigationBadge(): ?string
+    {
+        return DeleteApproval::badge(Bundle::class);
+    }
+
     protected static ?string $navigationLabel = 'Paket Bundle';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Section::make('Informasi Paket Bundle')
+        return $schema
+            ->components([
+                Section::make('Informasi Paket Bundle')
                     ->schema([
-                        Forms\Components\TextInput::make('name')
+                        TextInput::make('name')
                             ->required()
                             ->label('Nama Paket')
                             ->maxLength(255),
-                        Forms\Components\TextInput::make('price')
+                        TextInput::make('price')
                             ->required()
                             ->numeric()
+                            ->minValue(0)
+                            ->maxValue(100000000)
                             ->prefix('Rp')
                             ->label('Tarif Paket per Hari'),
-                        Forms\Components\TextInput::make('image_url')
-                            ->url()
+                        TextInput::make('image_url')
+                            ->url()->rule('starts_with:https://')
                             ->label('URL Foto Paket (Link Eksternal)')
                             ->maxLength(2048),
-                        Forms\Components\Toggle::make('is_active')
+                        Toggle::make('is_active')
                             ->default(true)
                             ->label('Status Aktif'),
-                        Forms\Components\Textarea::make('description')
+                        Textarea::make('description')
                             ->columnSpanFull()
                             ->rows(3)
+                            ->maxLength(5000)
                             ->label('Deskripsi Paket'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Daftar Alat dalam Paket')
+                Section::make('Daftar Alat dalam Paket')
                     ->schema([
-                        Forms\Components\Repeater::make('bundleItems')
+                        Repeater::make('bundleItems')
                             ->relationship('bundleItems')
                             ->schema([
-                                Forms\Components\Select::make('item_id')
+                                Select::make('item_id')
                                     ->relationship('item', 'name', fn ($query) => $query->where('type', 'rental'))
                                     ->required()
                                     ->searchable()
                                     ->preload()
+                                    ->distinct()
                                     ->label('Pilih Alat Rental'),
-                                Forms\Components\TextInput::make('qty')
-                                    ->numeric()
+                                TextInput::make('qty')
+                                    ->integer()
                                     ->default(1)
                                     ->minValue(1)
+                                    ->maxValue(50)
                                     ->required()
                                     ->label('Jumlah (Unit)'),
                             ])
                             ->columns(2)
                             ->defaultItems(1)
+                            ->disabled(fn (?Bundle $record) => $record?->hasActiveOrders() ?? false)
+                            ->helperText(fn (?Bundle $record) => $record?->hasActiveOrders()
+                                ? 'Isi paket terkunci selama masih ada pesanan aktif. Buat paket baru bila isinya perlu diganti.'
+                                : null)
                             ->label('Item Komponen Paket'),
                     ]),
             ]);
@@ -75,37 +103,41 @@ class BundleResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\ImageColumn::make('image_url')
+                ImageColumn::make('image_url')
                     ->label('Foto')
                     ->circular(),
-                Tables\Columns\TextColumn::make('name')
+                TextColumn::make('name')
                     ->searchable()
                     ->sortable()
                     ->weight('bold')
                     ->label('Nama Paket'),
-                Tables\Columns\TextColumn::make('price')
+                TextColumn::make('price')
                     ->money('IDR')
                     ->sortable()
                     ->label('Tarif per Hari'),
-                Tables\Columns\TextColumn::make('bundle_items_count')
+                TextColumn::make('bundle_items_count')
                     ->counts('bundleItems')
                     ->label('Jumlah Jenis Alat'),
-                Tables\Columns\IconColumn::make('is_active')
+                IconColumn::make('is_active')
                     ->boolean()
                     ->label('Aktif'),
+                DeleteApproval::column(),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->filters([
+                DeleteApproval::filter(),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                ...DeleteApproval::actions(),
             ]);
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListBundles::route('/'),
-            'create' => Pages\CreateBundle::route('/create'),
-            'edit' => Pages\EditBundle::route('/{record}/edit'),
+            'index' => ListBundles::route('/'),
+            'create' => CreateBundle::route('/create'),
+            'edit' => EditBundle::route('/{record}/edit'),
         ];
     }
 }

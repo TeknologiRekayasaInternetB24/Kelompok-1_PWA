@@ -44,7 +44,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $this->cart->restoreFor($request->user());
 
-        if (! $request->user()->hasAnyRole(['owner', 'admin'])) {
+        if (! $request->user()->can('akses panel')) {
             return redirect()->intended(route('home'));
         }
 

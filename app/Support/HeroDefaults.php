@@ -10,9 +10,7 @@ final class HeroDefaults
     /** Foto bawaan lama (pegunungan). Diganti otomatis oleh migrasi kalau owner belum memilih foto sendiri. */
     public const OLD_IMAGE = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80';
 
-    public const BADGE = 'Perlengkapan Camping Terawat, Bersih & Higienis';
+    public const TITLE = 'Sewa alat camping di Pacet, ambil sebelum berangkat.';
 
-    public const TITLE = 'Jelajahi Puncak Impian Bersama Adzra Camping';
-
-    public const SUBTITLE = 'Pusat persewaan dan penjualan alat outdoor terpercaya. Tenda waterproof, sleeping bag polar tebal, kompor windproof hingga paket bundle hemat keluarga.';
+    public const SUBTITLE = 'Tenda waterproof, sleeping bag polar, kompor windproof, dan paket hemat untuk keluarga. Pilih tanggal sewanya di katalog, lalu ambil barangnya di toko kami.';
 }

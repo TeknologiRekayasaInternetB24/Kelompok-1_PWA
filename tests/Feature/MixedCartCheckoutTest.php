@@ -10,7 +10,7 @@ class MixedCartCheckoutTest extends TestCase
 {
     public function test_checkout_handles_mixed_rental_and_sale_items_with_promo(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->pelanggan()->create();
         $this->actingAs($user);
 
         $rentalItem = Item::where('type', 'rental')->first();

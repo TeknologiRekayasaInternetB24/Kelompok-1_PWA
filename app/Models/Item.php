@@ -4,13 +4,14 @@ namespace App\Models;
 
 use App\Services\StockService;
 use App\Support\RentalPeriod;
+use App\Models\Concerns\HasDeleteRequest;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Item extends Model
 {
-    use SoftDeletes;
+    use HasDeleteRequest, SoftDeletes;
 
     protected $fillable = [
         'category_id',

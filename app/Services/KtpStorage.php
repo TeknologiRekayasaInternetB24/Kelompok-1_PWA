@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use JsonException;
 use App\Enums\KtpStatus;
 use App\Models\IdentityDocument;
 use App\Models\Order;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -30,6 +32,8 @@ class KtpStorage
         if ($existing) {
             $this->deleteFile($existing);
         }
+
+        Log::info('ktp.uploaded', ['order_no' => $order->order_no, 'replaced' => $existing !== null]);
 
         return IdentityDocument::updateOrCreate(
             ['order_id' => $order->id],
@@ -57,7 +61,7 @@ class KtpStorage
             $payload = json_decode(Crypt::decryptString($raw), true, flags: JSON_THROW_ON_ERROR);
 
             return [base64_decode($payload['data']), $payload['mime'] ?? 'application/octet-stream'];
-        } catch (DecryptException|\JsonException) {
+        } catch (DecryptException|JsonException) {
             // File lama (sebelum enkripsi diterapkan) disimpan apa adanya
             return [$raw, $disk->mimeType($doc->file_path) ?: 'application/octet-stream'];
         }

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Keranjang Belanja & Sewa')
+@section('noindex', true)
 
 @section('content')
 @php
@@ -22,10 +23,10 @@
 <div class="space-y-8 max-w-4xl mx-auto" x-data="{
     termsOpen: false,
     scrolledBottom: false,
-    promoInput: '{{ $appliedPromo['code'] ?? '' }}',
+    promoInput: @js($appliedPromo['code'] ?? ''),
     hasPromo: {{ $appliedPromo ? 'true' : 'false' }},
-    promoCodeDisplay: '{{ $appliedPromo['code'] ?? '' }}',
-    promoDescDisplay: '{{ $appliedPromo['desc'] ?? '' }}',
+    promoCodeDisplay: @js($appliedPromo['code'] ?? ''),
+    promoDescDisplay: @js($appliedPromo['desc'] ?? ''),
     discountVal: {{ $discountAmount }},
     grandTotalVal: {{ $finalGrandTotal }},
     subtotalRental: {{ $subtotalRental }},
@@ -104,6 +105,8 @@
                 this.discountVal = 0;
                 this.grandTotalVal = data.final_total;
                 showToast(data.message, 'success');
+            } else {
+                showToast(data.message || 'Gagal menghapus kode voucher.', 'error');
             }
         } catch(e) {
             showToast('Gagal menghapus kode voucher.', 'error');
@@ -155,7 +158,7 @@
 
     @if($totalAllItems === 0)
         <!-- Empty State -->
-        <div class="text-center py-20 bg-white dark:bg-[#12261A] rounded-3xl border-2 border-[var(--border)] p-8 space-y-4 shadow-sm">
+        <div class="text-center py-20 bg-[var(--surface)] rounded-3xl border-2 border-[var(--border)] p-8 space-y-4 shadow-sm">
             <div class="w-20 h-20 rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)] flex items-center justify-center mx-auto">
                 <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
             </div>
@@ -174,10 +177,10 @@
         </div>
     @else
         <!-- Cart Items Unified Card -->
-        <div class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-6">
+        <div class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-6">
             <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <span class="text-xs font-bold uppercase tracking-wider text-[var(--text)]">Daftar Barang ({{ $totalAllItems }} Item)</span>
-                <span class="text-[11px] text-[var(--text-muted)]">Harga Termasuk Pengecekan Fisik</span>
+                <span class="text-xs text-[var(--text-muted)]">Harga Termasuk Pengecekan Fisik</span>
             </div>
 
             <div class="divide-y divide-[var(--border)]">
@@ -188,7 +191,7 @@
                     <div class="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">
-                                <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800">
+                                <span class="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800">
                                     Sewa ({{ $item['kind'] === 'bundle' ? 'Paket' : 'Satuan' }})
                                 </span>
                                 <h3 class="font-bold text-sm text-[var(--text)]">{{ $item['name'] }}</h3>
@@ -196,14 +199,14 @@
                             <p class="text-xs text-[var(--text-muted)]">
                                 Periode: <strong>{{ date('d/m/Y', strtotime($item['start_date'])) }}</strong> s/d <strong>{{ date('d/m/Y', strtotime($item['end_date'])) }}</strong> ({{ $item['duration'] }} hari)
                             </p>
-                            <p class="text-[11px] text-[var(--text-muted)]">
+                            <p class="text-xs text-[var(--text-muted)]">
                                 {{ $item['qty'] }} unit × Rp {{ number_format($item['price'], 0, ',', '.') }} / hari
                             </p>
                         </div>
 
                         <div class="flex items-center justify-between w-full sm:w-auto gap-6">
                             <div class="text-right">
-                                <span class="text-[10px] text-[var(--text-muted)] block">Subtotal</span>
+                                <span class="text-xs text-[var(--text-muted)] block">Subtotal</span>
                                 <span class="font-black text-sm sm:text-base text-[var(--primary)]">
                                     Rp {{ number_format($itemSubtotal, 0, ',', '.') }}
                                 </span>
@@ -226,19 +229,19 @@
                     <div class="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group">
                         <div class="space-y-1">
                             <div class="flex items-center gap-2">
-                                <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-200 border border-blue-300 dark:border-blue-800">
+                                <span class="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-200 border border-blue-300 dark:border-blue-800">
                                     Beli Putus
                                 </span>
                                 <h3 class="font-bold text-sm text-[var(--text)]">{{ $item['name'] }}</h3>
                             </div>
-                            <p class="text-[11px] text-[var(--text-muted)]">
+                            <p class="text-xs text-[var(--text-muted)]">
                                 {{ $item['qty'] }} unit × Rp {{ number_format($item['price'], 0, ',', '.') }} (Ambil di Toko)
                             </p>
                         </div>
 
                         <div class="flex items-center justify-between w-full sm:w-auto gap-6">
                             <div class="text-right">
-                                <span class="text-[10px] text-[var(--text-muted)] block">Subtotal</span>
+                                <span class="text-xs text-[var(--text-muted)] block">Subtotal</span>
                                 <span class="font-black text-sm sm:text-base text-[var(--primary)]">
                                     Rp {{ number_format($itemSubtotal, 0, ',', '.') }}
                                 </span>
@@ -262,7 +265,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             
             <!-- KOLOM KODE PROMO -->
-            <div class="bg-white dark:bg-[#12261A] p-6 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-4">
+            <div class="bg-[var(--surface)] p-6 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-4">
                 <div class="flex items-center gap-2">
                     <svg class="w-5 h-5 text-[var(--primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
                     <h3 class="font-bold text-xs uppercase tracking-wider text-[var(--text)]">Punya Kode Promo / Voucher?</h3>
@@ -298,13 +301,13 @@
                         <input type="hidden" name="promo_code" :value="promoInput">
                     </form>
 
-                    <div class="p-3 rounded-xl bg-[var(--surface-muted)] text-[11px] text-[var(--text-muted)] space-y-1">
+                    <div class="p-3 rounded-xl bg-[var(--surface-muted)] text-xs text-[var(--text-muted)] space-y-1">
                         <p class="font-bold text-[var(--text)]">Voucher yang dapat langsung digunakan:</p>
                         <div class="flex flex-wrap gap-2 pt-1">
-                            <button type="button" @click="promoInput = 'ADZRAHEMAT'; applyPromoAjax()" class="py-1 px-2.5 rounded-lg bg-white dark:bg-[#12261A] border border-[var(--border)] font-mono font-bold text-[var(--primary)] hover:border-[var(--primary)] transition-colors">
+                            <button type="button" @click="promoInput = 'ADZRAHEMAT'; applyPromoAjax()" class="py-1 px-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] font-mono font-bold text-[var(--primary)] hover:border-[var(--primary)] transition-colors">
                                 ADZRAHEMAT (-Rp 15.000)
                             </button>
-                            <button type="button" @click="promoInput = 'OUTDOOR10'; applyPromoAjax()" class="py-1 px-2.5 rounded-lg bg-white dark:bg-[#12261A] border border-[var(--border)] font-mono font-bold text-[var(--primary)] hover:border-[var(--primary)] transition-colors">
+                            <button type="button" @click="promoInput = 'OUTDOOR10'; applyPromoAjax()" class="py-1 px-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] font-mono font-bold text-[var(--primary)] hover:border-[var(--primary)] transition-colors">
                                 OUTDOOR10 (Diskon 10%)
                             </button>
                         </div>
@@ -313,7 +316,7 @@
             </div>
 
             <!-- TOTAL SUMMARY & ACTION BUTTON -->
-            <div class="bg-white dark:bg-[#12261A] p-6 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-4">
+            <div class="bg-[var(--surface)] p-6 rounded-3xl border-2 border-[var(--border)] shadow-sm space-y-4">
                 <h3 class="font-bold text-xs uppercase tracking-wider text-[var(--text)] border-b border-[var(--border)] pb-2">
                     Ringkasan Pembayaran
                 </h3>
@@ -367,7 +370,7 @@
 
     <!-- S&K Modal with Smart Scroll Detection (Untuk Item Sewa) -->
     <div x-show="termsOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-        <div @click.away="termsOpen = false" class="bg-white dark:bg-[#12261A] max-w-xl w-full rounded-3xl border-2 border-[var(--border)] shadow-2xl p-6 sm:p-8 space-y-4 max-h-[90vh] flex flex-col">
+        <div @click.away="termsOpen = false" class="bg-[var(--surface)] max-w-xl w-full rounded-3xl border-2 border-[var(--border)] shadow-2xl p-6 sm:p-8 space-y-4 max-h-[90vh] flex flex-col">
             <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <h3 class="text-base font-extrabold text-[var(--text)] flex items-center gap-2">
                     <svg class="w-5 h-5 text-[var(--primary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>

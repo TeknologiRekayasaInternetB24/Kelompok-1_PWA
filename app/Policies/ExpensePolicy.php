@@ -13,32 +13,32 @@ class ExpensePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['owner', 'admin']);
+        return $user->can('kelola pengeluaran');
     }
 
     public function view(User $user, Expense $expense): bool
     {
-        return $user->hasAnyRole(['owner', 'admin']);
+        return $user->can('kelola pengeluaran');
     }
 
     public function create(User $user): bool
     {
-        return $user->hasAnyRole(['owner', 'admin']);
+        return $user->can('kelola pengeluaran');
     }
 
     public function update(User $user, Expense $expense): bool
     {
-        return $user->hasRole('owner')
-            || ($user->hasRole('admin') && (int) $expense->created_by === $user->id);
+        return $user->can('kelola semua pengeluaran')
+            || ($user->can('kelola pengeluaran') && (int) $expense->created_by === $user->id);
     }
 
     public function delete(User $user, Expense $expense): bool
     {
-        return $user->hasRole('owner');
+        return $user->can('kelola semua pengeluaran');
     }
 
     public function deleteAny(User $user): bool
     {
-        return $user->hasRole('owner');
+        return $user->can('kelola semua pengeluaran');
     }
 }

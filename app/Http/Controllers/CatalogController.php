@@ -44,8 +44,8 @@ class CatalogController extends Controller
 
         $query = Item::query()->where('is_active', true)->with('category:id,name');
 
-        if ($request->filled('q')) {
-            $term = mb_substr(trim(strip_tags((string) $request->query('q'))), 0, 100);
+        $term = $request->filled('q') ? mb_substr(trim(strip_tags((string) $request->query('q'))), 0, 100) : '';
+        if ($term !== '') {
             $words = array_slice(array_filter(explode(' ', $term), fn ($w) => mb_strlen($w) >= 2), 0, 5);
 
             $query->where(function ($q) use ($term, $words) {
@@ -76,15 +76,38 @@ class CatalogController extends Controller
             $query->whereIn('category_id', $categoryIds);
         }
 
+        $hideOut = $request->boolean('tersedia');
+        if ($hideOut) {
+            // shortcut: stok dihitung untuk semua barang yang cocok (~100 baris), ganti ke subquery SQL kalau katalog ribuan barang
+            $candidates = (clone $query)->get(['id', 'type', 'stock_total']);
+            $stock = $this->stock->availableForItems($candidates, $startDate, $endDate);
+            $query->whereIn('id', array_keys(array_filter($stock)));
+        }
+
+        $sort = in_array($request->query('urut'), ['termurah', 'termahal', 'nama'], true) ? $request->query('urut') : 'relevan';
+        match ($sort) {
+            'termurah' => $query->orderBy('price'),
+            'termahal' => $query->orderByDesc('price'),
+            'nama' => $query->orderBy('name'),
+            default => $term !== ''
+                // Barang yang namanya cocok tampil sebelum yang cocok di deskripsi saja
+                ? $query->orderByRaw('CASE WHEN name LIKE ? THEN 0 ELSE 1 END', [$this->like($term)])->orderBy('name')
+                : $query->orderBy('type')->orderBy('name'),
+        };
+        $query->orderBy('id'); // urutan stabil antar halaman
+
         $items = $query->paginate(12)->withQueryString();
 
-        // Stok per tanggal dihitung massal (2 query) — bukan per item di view
+        // Stok per tanggal dihitung massal (2 query), bukan per item di view
         $available = $this->stock->availableForItems($items->getCollection(), $startDate, $endDate);
         $items->getCollection()->each(fn (Item $item) => $item->setAttribute('available', $available[$item->id] ?? 0));
 
-        $categories = Cache::remember('categories.list', now()->addHour(), fn () => Category::orderBy('name')->get(['id', 'name', 'type']));
+        $categories = Category::orderBy('name')->get(['id', 'name', 'type']);
+        $categoryCounts = Item::where('is_active', true)
+            ->when(count($selectedTypes) === 1, fn ($q) => $q->where('type', $selectedTypes[0]))
+            ->groupBy('category_id')->selectRaw('category_id, count(*) as total')->pluck('total', 'category_id');
 
-        return view('frontend.katalog', compact('items', 'categories', 'selectedTypes', 'startDate', 'endDate'));
+        return view('frontend.katalog', compact('items', 'categories', 'categoryCounts', 'categoryIds', 'selectedTypes', 'startDate', 'endDate', 'sort', 'hideOut'));
     }
 
     public function itemDetail(string $slug): View

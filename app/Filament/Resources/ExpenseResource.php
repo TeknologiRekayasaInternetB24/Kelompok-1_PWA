@@ -2,10 +2,20 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use App\Filament\Resources\ExpenseResource\Pages\ListExpenses;
+use App\Filament\Resources\ExpenseResource\Pages\CreateExpense;
+use App\Filament\Resources\ExpenseResource\Pages\EditExpense;
 use App\Filament\Resources\ExpenseResource\Pages;
 use App\Models\Expense;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -14,21 +24,22 @@ class ExpenseResource extends Resource
 {
     protected static ?string $model = Expense::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-banknotes';
-    protected static ?string $navigationGroup = 'Keuangan & Laporan';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-banknotes';
+    protected static string | \UnitEnum | null $navigationGroup = 'Keuangan & Laporan';
     protected static ?string $navigationLabel = 'Pengeluaran Toko';
 
     // Hak akses (lihat/tambah/edit/hapus) diatur ExpensePolicy: owner & admin (kasir).
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\DatePicker::make('date')
+        return $schema
+            ->components([
+                DatePicker::make('date')
                     ->required()
                     ->default(now()->format('Y-m-d'))
+                    ->maxDate(now())
                     ->label('Tanggal Pengeluaran'),
-                Forms\Components\Select::make('category')
+                Select::make('category')
                     ->options([
                         'Operasional' => 'Operasional Toko & Listrik/Air',
                         'Perawatan Alat' => 'Perawatan & Cuci/Laundry Tenda',
@@ -38,14 +49,16 @@ class ExpenseResource extends Resource
                     ])
                     ->required()
                     ->label('Kategori Pengeluaran'),
-                Forms\Components\TextInput::make('amount')
+                TextInput::make('amount')
                     ->required()
                     ->numeric()
                     ->minValue(1)
+                    ->maxValue(1000000000)
                     ->prefix('Rp')
                     ->label('Nominal Biaya'),
-                Forms\Components\Textarea::make('notes')
+                Textarea::make('notes')
                     ->columnSpanFull()
+                    ->maxLength(1000)
                     ->label('Keterangan / Rincian'),
             ]);
     }
@@ -54,38 +67,38 @@ class ExpenseResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->date('d/m/Y')
                     ->sortable()
                     ->label('Tanggal'),
-                Tables\Columns\TextColumn::make('category')
+                TextColumn::make('category')
                     ->badge()
                     ->searchable()
                     ->label('Kategori'),
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->money('IDR')
                     ->sortable()
                     ->weight('bold')
                     ->label('Jumlah'),
-                Tables\Columns\TextColumn::make('notes')
+                TextColumn::make('notes')
                     ->limit(40)
                     ->label('Keterangan'),
-                Tables\Columns\TextColumn::make('creator.name')
+                TextColumn::make('creator.name')
                     ->label('Diinput Oleh'),
             ])
             ->defaultSort('date', 'desc')
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ]);
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListExpenses::route('/'),
-            'create' => Pages\CreateExpense::route('/create'),
-            'edit' => Pages\EditExpense::route('/{record}/edit'),
+            'index' => ListExpenses::route('/'),
+            'create' => CreateExpense::route('/create'),
+            'edit' => EditExpense::route('/{record}/edit'),
         ];
     }
 }

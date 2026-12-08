@@ -2,6 +2,8 @@
 
 namespace App\Filament\Widgets;
 
+use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\Action;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource;
 use App\Models\Order;
@@ -26,7 +28,7 @@ class TodayScheduleWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return Auth::check() && Auth::user()->hasAnyRole(['admin', 'owner']);
+        return Auth::user()?->can('kelola pesanan') ?? false;
     }
 
     public function table(Table $table): Table
@@ -46,34 +48,34 @@ class TodayScheduleWidget extends BaseWidget
                     ->orderByRaw('CASE WHEN status = ? THEN end_date ELSE start_date END', [OrderStatus::SedangDisewa->value])
             )
             ->columns([
-                Tables\Columns\TextColumn::make('agenda')
+                TextColumn::make('agenda')
                     ->label('Jadwal')
                     ->badge()
                     ->state(fn (Order $record) => self::agenda($record)['label'])
                     ->color(fn (Order $record) => self::agenda($record)['color'])
                     ->icon(fn (Order $record) => self::agenda($record)['icon']),
-                Tables\Columns\TextColumn::make('order_no')
+                TextColumn::make('order_no')
                     ->label('No. order')
                     ->fontFamily('mono')
                     ->weight('bold')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('user.name')
+                TextColumn::make('user.name')
                     ->label('Pelanggan')
                     ->description(fn (Order $record) => $record->user?->phone)
                     ->searchable(),
                 OrderResource::sourceColumn(),
-                Tables\Columns\TextColumn::make('period')
+                TextColumn::make('period')
                     ->label('Tanggal sewa')
                     ->state(fn (Order $record) => $record->start_date?->format('d/m').' – '.$record->end_date?->format('d/m/Y')),
-                Tables\Columns\TextColumn::make('remaining_payment')
+                TextColumn::make('remaining_payment')
                     ->label('Sisa bayar')
                     ->money('IDR')
                     ->alignEnd()
                     ->placeholder('Lunas')
                     ->state(fn (Order $record) => $record->remaining_payment > 0 ? $record->remaining_payment : null),
             ])
-            ->actions([
-                Tables\Actions\Action::make('open_order')
+            ->recordActions([
+                Action::make('open_order')
                     ->label('Kelola')
                     ->icon('heroicon-m-arrow-top-right-on-square')
                     ->url(fn (Order $record) => route('filament.admin.resources.orders.edit', $record)),

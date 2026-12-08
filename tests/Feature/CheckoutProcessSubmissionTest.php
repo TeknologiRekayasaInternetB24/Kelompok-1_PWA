@@ -16,7 +16,7 @@ class CheckoutProcessSubmissionTest extends TestCase
     {
         Storage::fake('local');
 
-        $user = User::factory()->create();
+        $user = User::factory()->pelanggan()->create();
         $this->actingAs($user);
 
         $rentalItem = Item::where('type', 'rental')->first();
@@ -41,7 +41,6 @@ class CheckoutProcessSubmissionTest extends TestCase
         $response = $this->post(route('checkout.process'), [
             'type' => 'rental',
             'payment_kind' => 'penuh',
-            'payment_method_select' => 'bca',
             'payment_method' => 'transfer',
             'proof' => $file,
         ]);
@@ -56,7 +55,7 @@ class CheckoutProcessSubmissionTest extends TestCase
 
         // Isi pesan WhatsApp rapi & lengkap
         $text = rawurldecode(explode('?text=', $response->headers->get('Location'), 2)[1]);
-        $this->assertStringContainsString("*PESANAN BARU — {$order->order_no}*", $text);
+        $this->assertStringContainsString("*PESANAN BARU: {$order->order_no}*", $text);
         $this->assertStringContainsString("• {$rentalItem->name} × 1", $text);
         $this->assertStringContainsString('(1 hari)', $text);
         $this->assertStringContainsString('(ADZRAHEMAT)', $text);
@@ -73,7 +72,7 @@ class CheckoutProcessSubmissionTest extends TestCase
     {
         Storage::fake('local');
 
-        $user = User::factory()->create();
+        $user = User::factory()->pelanggan()->create();
         $this->actingAs($user);
 
         $saleItem = Item::where('type', 'sale')->first();
@@ -91,7 +90,6 @@ class CheckoutProcessSubmissionTest extends TestCase
         $response = $this->post(route('checkout.process'), [
             'type' => 'sale',
             'payment_kind' => 'penuh',
-            'payment_method_select' => 'qris',
             'payment_method' => 'qris',
             'proof' => $file,
         ]);

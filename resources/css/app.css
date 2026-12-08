@@ -5,22 +5,27 @@
 @layer base {
   :root {
     /* Mode terang (default) */
-    --bg: #F7F4EA;
+    /* Netral dengan rona zaitun tipis (bukan krem kuning) supaya konten tampil bersih */
+    --bg: #F5F6F1;
     --surface: #FFFFFF;
-    --surface-muted: #E3EFE7;
-    --border: #C2DDCD;
+    --surface-muted: #ECEFE4;
+    --border: #D5DBC6;
 
-    --text: #12261A;
-    --text-muted: #2F6B49;
+    --text: #222B1A;
+    --text-muted: #535E40;
 
-    --primary: #255238;
-    --primary-hover: #1B3D29;
-    --on-primary: #F7F4EA;
+    --primary: #4A5638;
+    --primary-hover: #3A4530;
+    --on-primary: #F6F0D7;
 
-    --secondary: #3E8A5E;
-    --tertiary: #C2DDCD;
+    --secondary: #6E7C52;
+    --tertiary: #DCE3CC;
 
-    --focus-ring: #3E8A5E;
+    --focus-ring: #6E7C52;
+
+    --accent: #A4532A;
+    --accent-hover: #8A4422;
+    --on-accent: #F6F0D7;
 
     --status-success: #2E7D32;
     --status-success-bg: #E8F5E9;
@@ -31,27 +36,30 @@
   }
 
   /* Mode gelap */
-  :root[data-theme="dark"],
-  :root:not([data-theme="light"]):where([data-system-dark="true"]) {
-    --bg: #0A140E;
-    --surface: #12261A;
-    --surface-muted: #1B3D29;
-    --border: #255238;
+  :root[data-theme="dark"] {
+    --bg: #151A0F;
+    --surface: #2F3A24;
+    --surface-muted: #3A4530;
+    --border: #4A5638;
 
-    --text: #F7F4EA;
-    --text-muted: #93C4A8;
+    --text: #F6F0D7;
+    --text-muted: #C5D89D;
 
-    --primary: #62A67F;
-    --primary-hover: #93C4A8;
-    --on-primary: #0A140E;
+    --primary: #89986D;
+    --primary-hover: #9CAB84;
+    --on-primary: #151A0F;
 
-    --secondary: #93C4A8;
-    --tertiary: #255238;
+    --secondary: #9CAB84;
+    --tertiary: #4A5638;
 
-    --focus-ring: #93C4A8;
+    --focus-ring: #9CAB84;
+
+    --accent: #D9895C;
+    --accent-hover: #E6A57F;
+    --on-accent: #151A0F;
 
     --status-success: #81C784;
-    --status-success-bg: #1B3D29;
+    --status-success-bg: #3A4530;
     --status-warning: #FFD54F;
     --status-warning-bg: #3E2723;
     --status-danger: #E57373;
@@ -98,14 +106,23 @@
   body {
     background-color: var(--bg);
     color: var(--text);
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-    background-image: radial-gradient(rgba(37, 82, 56, 0.04) 1px, transparent 1px);
+    background-image: radial-gradient(color-mix(in srgb, var(--primary) 4%, transparent) 1px, transparent 1px);
     background-size: 24px 24px;
   }
 
+  h1, h2, h3, h4 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+  }
+
+  h3, h4 {
+    font-weight: 500;
+  }
+
   :root[data-theme="dark"] body {
-    background-image: radial-gradient(rgba(98, 166, 127, 0.05) 1px, transparent 1px);
+    background-image: radial-gradient(color-mix(in srgb, var(--primary) 5%, transparent) 1px, transparent 1px);
   }
 }
 
@@ -273,21 +290,6 @@
   background-color: var(--surface-muted);
 }
 
-/* HERO: cahaya api unggun yang berkedip pelan */
-.hero-campfire-glow {
-  background: radial-gradient(circle at center, rgba(251, 146, 60, 0.42) 0%, rgba(245, 158, 11, 0.18) 32%, rgba(120, 53, 15, 0) 68%);
-  mix-blend-mode: screen;
-  animation: campfireFlicker 3.2s ease-in-out infinite;
-}
-
-@keyframes campfireFlicker {
-  0%, 100% { opacity: 0.85; transform: scale(1); }
-  22% { opacity: 1; transform: scale(1.03); }
-  41% { opacity: 0.74; transform: scale(0.99); }
-  63% { opacity: 0.95; transform: scale(1.02); }
-  81% { opacity: 0.8; transform: scale(1); }
-}
-
 /* LOADING SCREEN
    Saat halaman baru dibuka, layar muat baru muncul kalau pemuatan > 250 ms,
    jadi halaman yang cepat tidak berkedip. Pengaman: hilang sendiri setelah 8 detik
@@ -306,7 +308,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-campfire-glow,
   .anim-tent-pitch,
   .anim-tent-rope,
   .anim-tent-peg,

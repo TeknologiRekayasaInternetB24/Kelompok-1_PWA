@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -31,6 +32,12 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             'is_active' => true, // sama dengan default kolom di migrasi
         ];
+    }
+
+    /** Pelanggan (punya izin "belanja"). Staf dibuat tanpa state ini lalu diberi peran owner/admin. */
+    public function pelanggan(): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole('pelanggan'));
     }
 
     /**

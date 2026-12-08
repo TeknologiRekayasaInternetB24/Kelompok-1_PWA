@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Throwable;
 use App\Http\Requests\TrackOrderRequest;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
@@ -59,7 +60,7 @@ class OrderTrackingController extends Controller
 
         try {
             $openedAt = (int) Crypt::decryptString((string) $request->input('form_token'));
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return true;
         }
 

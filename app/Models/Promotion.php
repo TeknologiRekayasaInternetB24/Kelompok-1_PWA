@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasDeleteRequest;
 use Illuminate\Database\Eloquent\Model;
 
 class Promotion extends Model
 {
+    use HasDeleteRequest;
+
     protected $fillable = [
         'title',
         'subtitle',

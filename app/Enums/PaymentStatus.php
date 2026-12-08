@@ -8,6 +8,7 @@ enum PaymentStatus: string
     case Dp = 'dp';
     case Lunas = 'lunas';
     case Ditolak = 'ditolak';
+    case Dikembalikan = 'dikembalikan'; // pesanan batal, uang dikembalikan: bukan pemasukan
 
     /** Status pembayaran yang dihitung sebagai uang masuk. */
     public static function counted(): array

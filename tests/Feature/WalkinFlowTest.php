@@ -296,15 +296,15 @@ class WalkinFlowTest extends TestCase
             'subtotal' => 10000, 'dp_amount' => 0, 'discount_amount' => 0, 'total' => 10000,
         ]);
 
-        Livewire::withQueryParams(['activeTab' => 'walkin'])->test(ListOrders::class)
+        Livewire::withQueryParams(['tab' => 'walkin'])->test(ListOrders::class)
             ->assertCanSeeTableRecords([$walkin])
             ->assertCanNotSeeTableRecords([$online])
             ->assertTableActionVisible('ktp_link', $walkin)
             ->mountTableAction('ktp_link', $walkin)
-            ->assertSee('Minta pelanggan memindai QR')
-            ->assertSee('<svg', escape: false);
+            ->assertMountedActionModalSee('Minta pelanggan memindai QR')
+            ->assertMountedActionModalSeeHtml('<svg');
 
-        Livewire::withQueryParams(['activeTab' => 'online'])->test(ListOrders::class)
+        Livewire::withQueryParams(['tab' => 'online'])->test(ListOrders::class)
             ->assertCanSeeTableRecords([$online])
             ->assertCanNotSeeTableRecords([$walkin]);
     }

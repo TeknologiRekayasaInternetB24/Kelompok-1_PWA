@@ -9,18 +9,18 @@ use Illuminate\Support\Facades\Auth;
 
 class VisitorTrafficChartWidget extends ChartWidget
 {
-    protected static ?string $heading = 'Pengunjung unik, 7 hari terakhir';
+    protected ?string $heading = 'Pengunjung unik, 7 hari terakhir';
     protected static ?int $sort = 5;
 
     protected static bool $isLazy = false;
 
     protected int|string|array $columnSpan = ['md' => 2, 'xl' => 1];
 
-    protected static ?string $maxHeight = '280px';
+    protected ?string $maxHeight = '280px';
 
     public static function canView(): bool
     {
-        return Auth::check() && Auth::user()->hasRole('owner');
+        return Auth::user()?->can('lihat laporan') ?? false;
     }
 
     protected function getData(): array

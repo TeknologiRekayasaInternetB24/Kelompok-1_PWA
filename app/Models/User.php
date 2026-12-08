@@ -43,25 +43,10 @@ class User extends Authenticatable implements FilamentUser
         }
 
         if ($panel->getId() === 'admin') {
-            return $this->hasAnyRole(['owner', 'admin']);
+            return $this->can('akses panel');
         }
 
         return false;
-    }
-
-    public function isOwner(): bool
-    {
-        return $this->hasRole('owner');
-    }
-
-    public function isAdmin(): bool
-    {
-        return $this->hasRole('admin');
-    }
-
-    public function isCustomer(): bool
-    {
-        return $this->hasRole('pelanggan');
     }
 
     public function orders()

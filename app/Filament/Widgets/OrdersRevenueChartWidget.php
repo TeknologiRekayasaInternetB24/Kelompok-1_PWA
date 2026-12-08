@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use Carbon\Carbon;
@@ -10,18 +11,18 @@ use Illuminate\Support\Facades\Auth;
 
 class OrdersRevenueChartWidget extends ChartWidget
 {
-    protected static ?string $heading = 'Pemasukan & pesanan, 7 hari terakhir';
+    protected ?string $heading = 'Pemasukan & pesanan, 7 hari terakhir';
     protected static ?int $sort = 4;
 
     protected static bool $isLazy = false;
 
     protected int|string|array $columnSpan = ['md' => 2, 'xl' => 2];
 
-    protected static ?string $maxHeight = '280px';
+    protected ?string $maxHeight = '280px';
 
     public static function canView(): bool
     {
-        return Auth::check() && Auth::user()->hasRole('owner');
+        return Auth::user()?->can('lihat laporan') ?? false;
     }
 
     protected function getData(): array
@@ -32,7 +33,7 @@ class OrdersRevenueChartWidget extends ChartWidget
         
         // 2 query teragregasi (bukan 14 query per hari)
         $from = Carbon::today()->subDays(6);
-        $revenue = Payment::whereIn('status', \App\Enums\PaymentStatus::counted())->where('created_at', '>=', $from)
+        $revenue = Payment::whereIn('status', PaymentStatus::counted())->where('created_at', '>=', $from)
             ->selectRaw('DATE(created_at) as d, SUM(amount) as total')->groupBy('d')->pluck('total', 'd');
         $orders = Order::where('created_at', '>=', $from)
             ->selectRaw('DATE(created_at) as d, COUNT(*) as total')->groupBy('d')->pluck('total', 'd');
@@ -47,9 +48,9 @@ class OrdersRevenueChartWidget extends ChartWidget
                     'data' => $revenueData,
                     // Chart.js tidak membaca CSS var; warna dipilih yang terbaca di
                     // mode terang & gelap. Hijau = uang (merek), biru = jumlah pesanan.
-                    'borderColor' => '#3E8A5E',
-                    'backgroundColor' => 'rgba(62, 138, 94, 0.12)',
-                    'pointBackgroundColor' => '#3E8A5E',
+                    'borderColor' => config('adzra.colors.500'),
+                    'backgroundColor' => config('adzra.colors.500').'1F', // alpha 0.12
+                    'pointBackgroundColor' => config('adzra.colors.500'),
                     'borderWidth' => 2,
                     'fill' => true,
                     'tension' => 0.3,

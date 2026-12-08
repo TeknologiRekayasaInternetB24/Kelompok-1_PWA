@@ -1,14 +1,15 @@
 @extends('layouts.app')
 
 @section('title', 'Masuk ke Akun Anda')
+@section('noindex', true)
 
 @section('content')
 <div class="max-w-md mx-auto space-y-6">
 
     <!-- Header & Brand Icon -->
     <div class="text-center space-y-2">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#12261A] to-[#255238] flex items-center justify-center text-white mx-auto shadow-lg border-2 border-[var(--border)]">
-            <svg class="w-7 h-7 text-[#93C4A8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 21l9-18 9 18M7.5 12l4.5-4.5 4.5 4.5"></path></svg>
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-adzra-900 to-adzra-700 flex items-center justify-center text-white mx-auto shadow-lg border-2 border-[var(--border)]">
+            <svg class="w-7 h-7 text-adzra-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 21l9-18 9 18M7.5 12l4.5-4.5 4.5 4.5"></path></svg>
         </div>
         <h1 class="text-2xl sm:text-3xl font-black text-[var(--text)]">Masuk ke Akun Anda</h1>
         <p class="text-xs text-[var(--text-muted)] max-w-xs mx-auto leading-relaxed">
@@ -17,7 +18,7 @@
     </div>
 
     <!-- Login Form Card -->
-    <form method="POST" action="{{ route('login.post') }}" class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
+    <form method="POST" action="{{ route('login.post') }}" class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
         @csrf
 
         @if($errors->any())

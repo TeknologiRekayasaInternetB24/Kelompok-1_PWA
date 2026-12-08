@@ -1,16 +1,17 @@
 @extends('layouts.app')
 
 @section('title', 'Detail & Lacak Pesanan #' . $order->order_no)
+@section('noindex', true)
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-8">
 
     <!-- Top Status & Stepper Tracking Box -->
-    <div class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border border-[var(--border)] shadow-sm space-y-8">
+    <div class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border border-[var(--border)] shadow-sm space-y-8">
         
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
             <div>
-                <span class="text-[10px] font-black uppercase tracking-wider bg-[var(--surface-muted)] py-1 px-2.5 rounded-md border border-[var(--border)] text-[var(--text-muted)]">
+                <span class="text-xs font-black uppercase tracking-wider bg-[var(--surface-muted)] py-1 px-2.5 rounded-md border border-[var(--border)] text-[var(--text-muted)]">
                     {{ $order->type === 'rental' ? 'Penyewaan Alat Outdoor' : 'Pembelian Perlengkapan' }}
                 </span>
                 <h1 class="text-2xl sm:text-3xl font-black text-[var(--text)] mt-2 font-mono">
@@ -97,7 +98,7 @@
                             </div>
                             <div>
                                 <h4 class="font-bold text-xs text-[var(--text)]">{{ $st['label'] }}</h4>
-                                <p class="text-[10px] text-[var(--text-muted)]">{{ $st['desc'] }}</p>
+                                <p class="text-xs text-[var(--text-muted)]">{{ $st['desc'] }}</p>
                             </div>
                         </div>
                     @endforeach
@@ -144,7 +145,7 @@
     </div>
 
     <!-- Items Table -->
-    <div class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border border-[var(--border)] shadow-sm space-y-4">
+    <div class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border border-[var(--border)] shadow-sm space-y-4">
         <h2 class="text-sm font-bold text-[var(--text)] uppercase tracking-wider">Rincian Barang yang Dipesan</h2>
         <div class="divide-y divide-[var(--border)] text-xs">
             @foreach($order->orderItems as $oi)
@@ -165,35 +166,17 @@
             @endforeach
         </div>
 
-        <div class="pt-4 border-t border-[var(--border)] space-y-1.5 text-xs text-right">
-            <div class="flex justify-between">
-                <span class="text-[var(--text-muted)]">Total Tagihan:</span>
-                <span class="font-bold text-[var(--text)]">Rp {{ number_format($order->total, 0, ',', '.') }}</span>
-            </div>
-            <div class="flex justify-between">
-                <span class="text-[var(--text-muted)]">Sudah Terverifikasi Masuk:</span>
-                <span class="font-bold text-emerald-600">Rp {{ number_format($order->total_paid, 0, ',', '.') }}</span>
-            </div>
-            @if($order->remaining_payment > 0)
-                <div class="flex justify-between text-sm font-black pt-1 border-t border-[var(--border)]">
-                    <span class="text-[var(--text)]">Sisa Tagihan yang Wajib Dilunasi di Toko:</span>
-                    <span class="text-[var(--primary)]">Rp {{ number_format($order->remaining_payment, 0, ',', '.') }}</span>
-                </div>
-            @else
-                <div class="flex justify-between text-xs font-bold text-emerald-600 pt-1 border-t border-[var(--border)]">
-                    <span>Status Pembayaran:</span>
-                    <span>LUNAS 100%</span>
-                </div>
-            @endif
+        <div class="pt-4 border-t border-[var(--border)]">
+            @include('frontend.partials.payment_breakdown', ['order' => $order])
         </div>
     </div>
 
     <!-- Upload KTP Section: Verifikasi Identitas Mandiri -->
     @if($order->type === 'rental' && in_array($order->status, ['dibooking', 'sedang_disewa']))
-        <div class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--primary)] shadow-sm space-y-4">
+        <div class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--primary)] shadow-sm space-y-4">
             <div class="flex items-start justify-between gap-4">
                 <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--secondary)]">Pengambilan Barang di Toko</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-[var(--secondary)]">Pengambilan Barang di Toko</span>
                     <h3 class="text-lg font-black text-[var(--text)] mt-0.5">Unggah Foto KTP Mandiri (Saat Pengambilan)</h3>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-[var(--surface-muted)] text-[var(--primary)] flex items-center justify-center">
@@ -210,7 +193,7 @@
                     <div>
                         <span class="text-[var(--text-muted)] block">Status KTP:</span>
                         <strong class="text-[var(--text)]">{{ $order->identityDocument->status_label }}</strong>
-                        <span class="text-[11px] text-[var(--text-muted)] block mt-0.5">Diunggah pada: {{ $order->identityDocument->uploaded_at?->isoFormat('D MMMM Y, HH:mm') ?? '-' }}</span>
+                        <span class="text-xs text-[var(--text-muted)] block mt-0.5">Diunggah pada: {{ $order->identityDocument->uploaded_at?->isoFormat('D MMMM Y, HH:mm') ?? '-' }}</span>
                     </div>
                     @if($order->identityDocument->status === 'terverifikasi')
                         <span class="py-1 px-3 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 font-bold border border-emerald-300 dark:border-emerald-800 inline-flex items-center gap-1">
@@ -245,7 +228,7 @@
     @endif
 
     <!-- WhatsApp Confirmation Link -->
-    <div class="flex items-center justify-between p-6 rounded-2xl bg-white dark:bg-[#12261A] border border-[var(--border)]">
+    <div class="flex items-center justify-between p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
         <div>
             <h4 class="font-bold text-sm text-[var(--text)]">Butuh bantuan atau konfirmasi langsung?</h4>
             <p class="text-xs text-[var(--text-muted)]">Hubungi nomor resmi WhatsApp Adzra Camping Equipment.</p>

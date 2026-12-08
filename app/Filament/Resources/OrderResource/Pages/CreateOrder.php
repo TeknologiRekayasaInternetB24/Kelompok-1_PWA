@@ -2,6 +2,16 @@
 
 namespace App\Filament\Resources\OrderResource\Pages;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Repeater;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Components\Placeholder;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Filament\Resources\OrderResource;
@@ -13,9 +23,6 @@ use App\Support\NotaLink;
 use App\Support\RentalPeriod;
 use Filament\Actions\Action;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Notifications\Actions\Action as NotificationAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,13 +58,13 @@ class CreateOrder extends CreateRecord
     /** @var list<Order> sewa lebih dulu */
     private array $orders = [];
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form->schema([
-            Forms\Components\Section::make('Pelanggan')
+        return $schema->components([
+            Section::make('Pelanggan')
                 ->description('Untuk pelanggan yang datang langsung ke toko. Pesanan online masuk sendiri dari website.')
                 ->schema([
-                    Forms\Components\Select::make('user_id')
+                    Select::make('user_id')
                         ->relationship('user', 'name', fn (Builder $query) => $query->role('pelanggan'))
                         ->getOptionLabelFromRecordUsing(fn (User $user) => $user->phone ? "{$user->name} ({$user->phone})" : $user->name)
                         ->searchable(['name', 'phone'])
@@ -65,32 +72,32 @@ class CreateOrder extends CreateRecord
                         ->required()
                         ->helperText('Belum terdaftar? Tambahkan lewat tombol + di samping kolom ini.')
                         ->createOptionForm([
-                            Forms\Components\TextInput::make('name')->required()->maxLength(255)->label('Nama lengkap (sesuai KTP)'),
-                            Forms\Components\TextInput::make('phone')->tel()->required()->maxLength(20)->label('Nomor HP / WhatsApp'),
-                            Forms\Components\Textarea::make('address')->maxLength(500)->label('Alamat domisili'),
+                            TextInput::make('name')->required()->maxLength(255)->label('Nama lengkap (sesuai KTP)'),
+                            TextInput::make('phone')->tel()->required()->maxLength(20)->label('Nomor HP / WhatsApp'),
+                            Textarea::make('address')->maxLength(500)->label('Alamat domisili'),
                         ])
                         ->createOptionModalHeading('Pelanggan baru')
                         ->createOptionUsing(fn (array $data) => User::create([...$data, 'is_active' => true])->assignRole('pelanggan')->getKey())
                         ->label('Pelanggan'),
-                    Forms\Components\Textarea::make('status_note')
+                    Textarea::make('status_note')
                         ->rows(2)
                         ->label('Catatan'),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Barang')
+            Section::make('Barang')
                 ->description('Barang sewa dan barang jual boleh dicampur dalam satu transaksi.')
                 ->schema([
-                    Forms\Components\Repeater::make('lines')
+                    Repeater::make('lines')
                         ->hiddenLabel()
                         ->schema([
-                            Forms\Components\Select::make('item_id')
+                            Select::make('item_id')
                                 ->options(fn () => self::itemOptions())
                                 ->searchable()
                                 ->required()
                                 ->live()
                                 ->columnSpan(3)
                                 ->label('Barang'),
-                            Forms\Components\TextInput::make('qty')
+                            TextInput::make('qty')
                                 ->integer()
                                 ->minValue(1)
                                 ->default(1)
@@ -106,10 +113,10 @@ class CreateOrder extends CreateRecord
                         ->addActionLabel('Tambah barang'),
                 ]),
 
-            Forms\Components\Section::make('Tanggal sewa')
+            Section::make('Tanggal sewa')
                 ->visible(fn (Get $get) => self::hasRental($get))
                 ->schema([
-                    Forms\Components\DatePicker::make('start_date')
+                    DatePicker::make('start_date')
                         ->required()
                         ->native(false)
                         ->displayFormat('d/m/Y')
@@ -119,7 +126,7 @@ class CreateOrder extends CreateRecord
                         ->default(today())
                         ->live()
                         ->label('Mulai sewa'),
-                    Forms\Components\DatePicker::make('end_date')
+                    DatePicker::make('end_date')
                         ->required()
                         ->native(false)
                         ->displayFormat('d/m/Y')
@@ -131,9 +138,9 @@ class CreateOrder extends CreateRecord
                 ])->columns(2),
 
             // PRD §4.4 skenario B: kasir menerima uang langsung, jadi tidak ada tahap verifikasi.
-            Forms\Components\Section::make('Pembayaran di kasir')
+            Section::make('Pembayaran di kasir')
                 ->schema([
-                    Forms\Components\ToggleButtons::make('payment_kind')
+                    ToggleButtons::make('payment_kind')
                         ->options(['penuh' => 'Bayar penuh', 'dp' => 'DP 50% sewa'])
                         ->default('penuh')
                         ->inline()
@@ -142,14 +149,14 @@ class CreateOrder extends CreateRecord
                         ->visible(fn (Get $get) => self::hasRental($get))
                         ->helperText('DP hanya untuk barang sewa. Barang jual selalu dibayar penuh.')
                         ->label('Nominal'),
-                    Forms\Components\ToggleButtons::make('payment_method')
+                    ToggleButtons::make('payment_method')
                         ->options(['tunai' => 'Tunai', 'transfer' => 'Transfer', 'qris' => 'QRIS'])
                         ->icons(['tunai' => 'heroicon-m-banknotes', 'transfer' => 'heroicon-m-building-library', 'qris' => 'heroicon-m-qr-code'])
                         ->default('tunai')
                         ->inline()
                         ->required()
                         ->label('Metode'),
-                    Forms\Components\Placeholder::make('amount_due')
+                    Placeholder::make('amount_due')
                         ->label('Diterima kasir sekarang')
                         ->content(fn (Get $get) => self::amountDue($get)),
                 ])->columns(3),
@@ -249,7 +256,7 @@ class CreateOrder extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return OrderResource::getUrl('index', ['activeTab' => 'walkin']);
+        return OrderResource::getUrl('index', ['tab' => 'walkin']);
     }
 
     protected function getCreatedNotification(): ?Notification
@@ -266,11 +273,11 @@ class CreateOrder extends CreateRecord
                 ? 'Untuk barang sewa, lanjutkan dari menu Aksi: QR Unggah KTP, Cek KTP, lalu Serah Terima.'
                 : 'Pembayaran tercatat dan stok sudah dikurangi.'))
             ->actions(array_filter([
-                NotificationAction::make('print')
+                Action::make('print')
                     ->label('Cetak nota')
                     ->button()
                     ->url(route('order.nota', $order->order_no), shouldOpenInNewTab: true),
-                $whatsapp ? NotificationAction::make('whatsapp')
+                $whatsapp ? Action::make('whatsapp')
                     ->label('Kirim nota ke WA')
                     ->link()
                     ->url($whatsapp, shouldOpenInNewTab: true) : null,

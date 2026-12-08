@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Auth;
  */
 class CashierQueueWidget extends Widget
 {
-    protected static string $view = 'filament.widgets.cashier-queue';
+    protected string $view = 'filament.widgets.cashier-queue';
 
     protected static ?int $sort = 1;
 
@@ -29,14 +29,14 @@ class CashierQueueWidget extends Widget
 
     public static function canView(): bool
     {
-        return Auth::check() && Auth::user()->hasAnyRole(['admin', 'owner']);
+        return Auth::user()?->can('kelola pesanan') ?? false;
     }
 
     protected function getViewData(): array
     {
         $c = $this->counts();
         $orders = fn (?string $tab, array $filters) => OrderResource::getUrl('index', array_filter([
-            'activeTab' => $tab,
+            'tab' => $tab,
             'tableFilters' => $filters,
         ]));
         $ktp = ['ktp_menunggu' => ['isActive' => true]];

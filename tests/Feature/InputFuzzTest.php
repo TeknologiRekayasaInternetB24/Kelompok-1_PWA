@@ -51,7 +51,7 @@ class InputFuzzTest extends TestCase
     {
         $slug = Item::firstOrFail()->slug;
         $routes = [
-            '/katalog' => ['q', 'type', 'types', 'category', 'categories', 'start_date', 'end_date', 'page'],
+            '/katalog' => ['q', 'type', 'types', 'category', 'categories', 'start_date', 'end_date', 'page', 'urut', 'tersedia'],
             '/katalog/item/'.$slug => ['start_date', 'end_date'],
             '/paket' => ['start_date', 'end_date'],
             '/cek-pesanan' => ['order_no'],
@@ -133,7 +133,7 @@ class InputFuzzTest extends TestCase
 
         foreach ($this->payloads() as $i => $payload) {
             $this->assertSafe($this->get('/checkout?'.http_build_query(['type' => $payload])), "GET /checkout type#{$i}");
-            $this->assertSafe($this->get('/pesanan-saya?'.http_build_query(['page' => $payload])), "GET /pesanan-saya page#{$i}");
+            $this->assertSafe($this->get('/akun?'.http_build_query(['riwayat' => $payload, 'tab' => $payload])), "GET /akun page#{$i}");
         }
     }
 
@@ -165,7 +165,7 @@ class InputFuzzTest extends TestCase
 
     public function test_customer_cannot_open_another_customers_order(): void
     {
-        $other = User::factory()->create();
+        $other = User::factory()->pelanggan()->create();
         $order = Order::create([
             'order_no' => 'ADZ-RT-OTHER001', 'type' => 'rental', 'source' => 'online', 'user_id' => $other->id,
             'start_date' => today()->addDay(), 'end_date' => today()->addDays(2), 'total' => 1,

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Lacak Status Pesanan Publik')
+@section('title', 'Lacak Status Pesanan')
+@section('description', 'Cek status pesanan Adzra Camping dengan nomor order dan 4 digit terakhir nomor HP Anda, tanpa perlu masuk akun.')
 
 @section('content')
 <div class="max-w-2xl mx-auto space-y-8">
@@ -14,7 +15,7 @@
     </div>
 
     <!-- Form lacak pesanan -->
-    <form method="POST" action="{{ route('cek-pesanan.search') }}" class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
+    <form method="POST" action="{{ route('cek-pesanan.search') }}" class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-5">
         @csrf
         
         <!-- Nomor Order -->
@@ -41,7 +42,7 @@
                 </div>
                 <input type="text" name="phone_last_4" value="{{ old('phone_last_4') }}" placeholder="Contoh: 1294" maxlength="4" pattern="\d{4}" required class="w-full text-xs sm:text-sm pl-10 pr-4 py-3 rounded-xl border-2 border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text)] font-mono tracking-widest focus:ring-2 focus:ring-[var(--focus-ring)] focus:border-[var(--primary)] font-bold">
             </div>
-            <p class="text-[10px] text-[var(--text-muted)]">4 digit paling belakang dari nomor HP yang didaftarkan saat pemesanan.</p>
+            <p class="text-xs text-[var(--text-muted)]">4 digit paling belakang dari nomor HP yang didaftarkan saat pemesanan.</p>
         </div>
 
         {{-- Penyaring bot tanpa captcha: field jebakan (disembunyikan dari manusia dan pembaca layar)
@@ -57,7 +58,7 @@
             <span>Lacak pesanan</span>
         </button>
 
-        <p class="flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+        <p class="flex items-center justify-center gap-1.5 text-xs text-[var(--text-muted)]">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
             <span>Alamat dan data KTP tidak pernah ditampilkan di halaman ini.</span>
         </p>
@@ -65,10 +66,10 @@
 
     <!-- Hasil Pencarian jika ada -->
     @if(isset($searchedOrder))
-        <div class="bg-white dark:bg-[#12261A] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-6 animate-fade-in">
+        <div class="bg-[var(--surface)] p-6 sm:p-8 rounded-3xl border-2 border-[var(--border)] shadow-xl space-y-6 animate-fade-in">
             <div class="flex items-center justify-between border-b border-[var(--border)] pb-4">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider bg-[var(--surface-muted)] py-0.5 px-2.5 rounded-md text-[var(--text-muted)] border border-[var(--border)]">
+                    <span class="text-xs font-black uppercase tracking-wider bg-[var(--surface-muted)] py-0.5 px-2.5 rounded-md text-[var(--text-muted)] border border-[var(--border)]">
                         {{ $searchedOrder->type === 'rental' ? 'Penyewaan Alat Outdoor' : 'Pembelian Barang' }}
                     </span>
                     <h3 class="font-mono font-black text-xl sm:text-2xl text-[var(--text)] mt-1.5">#{{ $searchedOrder->order_no }}</h3>
@@ -80,7 +81,7 @@
 
             <!-- Visual Stepper Progress -->
             <div class="space-y-2.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Status Perjalanan Order:</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Status Perjalanan Order:</span>
                 @php
                     $steps = $searchedOrder->type === 'rental' 
                         ? ['Verifikasi Bayar', 'Dibooking', 'Sedang Disewa', 'Selesai']
@@ -93,7 +94,7 @@
                         default => -1,
                     };
                 @endphp
-                <div class="grid grid-cols-{{ count($steps) }} gap-2 text-center text-[10px]">
+                <div class="grid grid-cols-{{ count($steps) }} gap-2 text-center text-xs">
                     @foreach($steps as $idx => $st)
                         <div class="p-2 rounded-xl border flex items-center justify-center gap-1 {{ $curr >= $idx ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 font-bold text-emerald-800 dark:text-emerald-200' : 'bg-gray-50 dark:bg-gray-800/40 border-gray-200 dark:border-gray-800 text-gray-500' }}">
                             @if($curr > $idx)
@@ -139,20 +140,9 @@
                 </div>
             </div>
 
-            <!-- Billing -->
-            <div class="pt-4 border-t border-[var(--border)] text-xs space-y-1.5 text-right">
-                <div class="flex justify-between">
-                    <span class="text-[var(--text-muted)]">Total Tagihan:</span>
-                    <strong class="text-[var(--text)]">Rp {{ number_format($searchedOrder->total, 0, ',', '.') }}</strong>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-[var(--text-muted)]">Pembayaran Terverifikasi:</span>
-                    <strong class="text-emerald-600">Rp {{ number_format($searchedOrder->total_paid, 0, ',', '.') }}</strong>
-                </div>
-                <div class="flex justify-between text-sm font-black pt-1 border-t border-[var(--border)]">
-                    <span class="text-[var(--text)]">Sisa yang Perlu Dilunasi di Toko:</span>
-                    <span class="text-[var(--primary)]">Rp {{ number_format($searchedOrder->remaining_payment, 0, ',', '.') }}</span>
-                </div>
+            <!-- Billing: bayar di muka vs di toko -->
+            <div class="pt-4 border-t border-[var(--border)]">
+                @include('frontend.partials.payment_breakdown', ['order' => $searchedOrder])
             </div>
 
             <!-- Tombol Buka Rincian Lengkap / Upload KTP -->

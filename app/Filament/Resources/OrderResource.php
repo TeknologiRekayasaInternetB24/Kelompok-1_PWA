@@ -2,6 +2,28 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Section;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Repeater;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\Filter;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\EditAction;
+use Filament\Actions\Action;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Hidden;
+use App\Filament\Resources\OrderResource\Pages\ListOrders;
+use App\Filament\Resources\OrderResource\Pages\CreateOrder;
+use App\Filament\Resources\OrderResource\Pages\EditOrder;
 use App\Enums\KtpStatus;
 use App\Enums\OrderStatus;
 use App\Exceptions\OrderFlowException;
@@ -12,8 +34,6 @@ use App\Services\OrderWorkflow;
 use App\Support\NotaLink;
 use Closure;
 use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -30,9 +50,9 @@ class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-check';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
-    protected static ?string $navigationGroup = 'Transaksi & Operasional';
+    protected static string | \UnitEnum | null $navigationGroup = 'Transaksi & Operasional';
 
     protected static ?string $navigationLabel = 'Kelola Pesanan';
 
@@ -60,57 +80,57 @@ class OrderResource extends Resource
     }
 
     /** Detail pesanan (edit). Form transaksi walk-in ada di Pages\CreateOrder. */
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form->schema([
-            Forms\Components\Section::make('Data pesanan')
+        return $schema->components([
+            Section::make('Data pesanan')
                 ->schema([
-                    Forms\Components\TextInput::make('order_no')
+                    TextInput::make('order_no')
                         ->disabled()
                         ->dehydrated(false)
                         ->label('Nomor Order'),
-                    Forms\Components\TextInput::make('transaction_no')
+                    TextInput::make('transaction_no')
                         ->disabled()
                         ->dehydrated(false)
                         ->visible(fn (?Order $record) => filled($record?->transaction_no))
                         ->helperText('Satu transaksi walk-in berisi sewa dan beli; notanya digabung.')
                         ->label('Nomor Transaksi'),
-                    Forms\Components\Select::make('source')
+                    Select::make('source')
                         ->options(Order::SOURCES)
                         ->disabled()
                         ->label('Sumber Pesanan'),
-                    Forms\Components\Select::make('user_id')
+                    Select::make('user_id')
                         ->relationship('user', 'name')
                         ->disabled()
                         ->label('Pelanggan'),
-                    Forms\Components\Select::make('type')
+                    Select::make('type')
                         ->options(['rental' => 'Sewa', 'sale' => 'Beli'])
                         ->disabled()
                         ->label('Jenis'),
-                    Forms\Components\DatePicker::make('start_date')
+                    DatePicker::make('start_date')
                         ->visible(fn (?Order $record) => $record?->type === 'rental')
                         ->disabled()
                         ->label('Mulai Sewa'),
-                    Forms\Components\DatePicker::make('end_date')
+                    DatePicker::make('end_date')
                         ->visible(fn (?Order $record) => $record?->type === 'rental')
                         ->disabled()
                         ->label('Selesai Sewa'),
-                    Forms\Components\Select::make('status')
+                    Select::make('status')
                         ->options(OrderStatus::options())
                         ->disabled()
                         ->helperText('Status diubah melalui tombol aksi di daftar pesanan agar alur tetap valid.')
                         ->label('Status Order'),
-                    Forms\Components\Placeholder::make('total_display')
+                    Placeholder::make('total_display')
                         ->label('Total Transaksi')
                         ->content(fn (?Order $record) => 'Rp '.number_format((float) $record?->total, 0, ',', '.')),
-                    Forms\Components\Textarea::make('status_note')
+                    Textarea::make('status_note')
                         ->label('Catatan')
                         ->columnSpanFull(),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Informasi Pembayaran & Bukti Transfer Pelanggan')
+            Section::make('Informasi Pembayaran & Bukti Transfer Pelanggan')
                 ->schema([
-                    Forms\Components\Placeholder::make('payment_info_display')
+                    Placeholder::make('payment_info_display')
                         ->label('Rincian Pembayaran')
                         ->content(function (?Order $record) {
                             $payment = $record?->payments()->latest()->first();
@@ -127,7 +147,7 @@ class OrderResource extends Resource
                                 .'</div>'
                             );
                         }),
-                    Forms\Components\Placeholder::make('payment_proof_display')
+                    Placeholder::make('payment_proof_display')
                         ->label('Bukti Pembayaran Pelanggan')
                         ->content(function (?Order $record) {
                             $payment = $record?->payments()->whereNotNull('proof_path')->latest()->first();
@@ -143,15 +163,15 @@ class OrderResource extends Resource
                         }),
                 ])->columns(2),
 
-            Forms\Components\Section::make('Barang')
+            Section::make('Barang')
                 ->schema([
-                    Forms\Components\Repeater::make('orderItems')
+                    Repeater::make('orderItems')
                         ->relationship('orderItems')
                         ->disabled()
                         ->schema([
-                            Forms\Components\TextInput::make('item_name')->label('Barang'),
-                            Forms\Components\TextInput::make('qty')->label('Qty'),
-                            Forms\Components\TextInput::make('unit_price')->prefix('Rp')->label('Harga Satuan'),
+                            TextInput::make('item_name')->label('Barang'),
+                            TextInput::make('qty')->label('Qty'),
+                            TextInput::make('unit_price')->prefix('Rp')->label('Harga Satuan'),
                         ])
                         ->columns(3)
                         ->label('Item Pesanan'),
@@ -160,9 +180,9 @@ class OrderResource extends Resource
     }
 
     /** Badge sumber pesanan; dipakai juga di widget dasbor. */
-    public static function sourceColumn(): Tables\Columns\TextColumn
+    public static function sourceColumn(): TextColumn
     {
-        return Tables\Columns\TextColumn::make('source')
+        return TextColumn::make('source')
             ->badge()
             ->formatStateUsing(fn (?string $state) => Order::SOURCES[$state] ?? $state)
             ->icon(fn (?string $state) => $state === 'walkin' ? 'heroicon-m-building-storefront' : 'heroicon-m-globe-alt')
@@ -177,53 +197,53 @@ class OrderResource extends Resource
                 ->with(['user:id,name,phone', 'identityDocument', 'payments'])
                 ->withExists(['payments as has_proof' => fn ($q) => $q->whereNotNull('proof_path')]))
             ->columns([
-                Tables\Columns\TextColumn::make('order_no')->searchable()->sortable()->fontFamily('mono')->weight('bold')->label('No. Order'),
-                Tables\Columns\TextColumn::make('user.name')->searchable()->label('Pelanggan'),
-                Tables\Columns\TextColumn::make('type')
+                TextColumn::make('order_no')->searchable()->sortable()->fontFamily('mono')->weight('bold')->label('No. Order'),
+                TextColumn::make('user.name')->searchable()->label('Pelanggan'),
+                TextColumn::make('type')
                     ->badge()
                     ->formatStateUsing(fn ($state) => $state === 'rental' ? 'Sewa' : 'Beli')
                     ->color('gray')
                     ->label('Tipe'),
                 self::sourceColumn(),
-                Tables\Columns\TextColumn::make('start_date')->date('d/m/Y')->label('Mulai'),
-                Tables\Columns\TextColumn::make('end_date')->date('d/m/Y')->label('Selesai'),
-                Tables\Columns\TextColumn::make('status')
+                TextColumn::make('start_date')->date('d/m/Y')->label('Mulai'),
+                TextColumn::make('end_date')->date('d/m/Y')->label('Selesai'),
+                TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state) => OrderStatus::tryFrom($state)?->color() ?? 'gray')
                     ->icon(fn (string $state) => OrderStatus::tryFrom($state)?->icon())
                     ->formatStateUsing(fn (string $state) => OrderStatus::tryFrom($state)?->label() ?? $state)
                     ->label('Status'),
-                Tables\Columns\IconColumn::make('has_proof')
+                IconColumn::make('has_proof')
                     ->label('Bukti')
                     ->boolean()
                     ->trueIcon('heroicon-o-check-badge')
                     ->falseIcon('heroicon-o-x-mark'),
-                Tables\Columns\TextColumn::make('identityDocument.status')
+                TextColumn::make('identityDocument.status')
                     ->label('KTP')
                     ->badge()
                     ->placeholder('-')
                     ->formatStateUsing(fn ($state, Order $record) => $record->identityDocument?->status_label),
-                Tables\Columns\TextColumn::make('total')->money('IDR')->weight('bold')->label('Total'),
-                Tables\Columns\TextColumn::make('created_at')->dateTime('d/m/Y H:i')->toggleable(isToggledHiddenByDefault: true)->label('Dibuat'),
+                TextColumn::make('total')->money('IDR')->weight('bold')->label('Total'),
+                TextColumn::make('created_at')->dateTime('d/m/Y H:i')->toggleable(isToggledHiddenByDefault: true)->label('Dibuat'),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
-                Tables\Filters\SelectFilter::make('status')->options(OrderStatus::options()),
-                Tables\Filters\SelectFilter::make('type')->options(['rental' => 'Sewa', 'sale' => 'Beli']),
+                SelectFilter::make('status')->options(OrderStatus::options()),
+                SelectFilter::make('type')->options(['rental' => 'Sewa', 'sale' => 'Beli']),
                 // Dipakai tautan antrean di dasbor (CashierQueueWidget).
-                Tables\Filters\Filter::make('ktp_menunggu')
+                Filter::make('ktp_menunggu')
                     ->label('KTP belum dicek')
                     ->query(fn (Builder $query) => $query->whereRelation('identityDocument', 'status', KtpStatus::MenungguCek->value)),
-                Tables\Filters\Filter::make('siap_diambil')
+                Filter::make('siap_diambil')
                     ->label('Siap diambil')
                     ->query(fn (Builder $query) => $query->whereIn('status', [OrderStatus::Dibooking->value, OrderStatus::Dibayar->value])),
-                Tables\Filters\Filter::make('harus_kembali')
+                Filter::make('harus_kembali')
                     ->label('Harus kembali hari ini / terlambat')
                     ->query(fn (Builder $query) => $query->where('status', OrderStatus::SedangDisewa->value)
                         ->whereDate('end_date', '<=', today())),
             ])
-            ->actions([
-                Tables\Actions\ActionGroup::make([
+            ->recordActions([
+                ActionGroup::make([
                     self::viewProofAction(),
                     self::verifyPaymentAction(),
                     self::ktpLinkAction(),
@@ -236,16 +256,16 @@ class OrderResource extends Resource
                     self::cancelAction(),
                     self::printNotaAction(),
                     self::sendNotaAction(),
-                    Tables\Actions\EditAction::make()->label('Detail'),
+                    EditAction::make()->label('Detail'),
                 ])->button()->label('Aksi'),
             ]);
     }
 
     // ------------------------------------------------------------------ aksi
 
-    public static function viewProofAction(): Tables\Actions\Action
+    public static function viewProofAction(): Action
     {
-        return Tables\Actions\Action::make('view_payment_proof')
+        return Action::make('view_payment_proof')
             ->label('Bukti Bayar')
             ->icon('heroicon-o-eye')
             ->color('warning')
@@ -258,9 +278,9 @@ class OrderResource extends Resource
     }
 
     /** §4.3 Setujui → Dibooking/Dibayar, Tolak → Ditolak (stok dilepas). */
-    public static function verifyPaymentAction(): Tables\Actions\Action
+    public static function verifyPaymentAction(): Action
     {
-        return Tables\Actions\Action::make('verifikasi')
+        return Action::make('verifikasi')
             ->label('Verifikasi Bayar')
             ->icon('heroicon-o-check-circle')
             ->color('success')
@@ -269,8 +289,8 @@ class OrderResource extends Resource
             ->modalHeading(fn (Order $record) => 'Verifikasi Pembayaran Order #'.$record->order_no)
             ->modalDescription('Periksa bukti transfer dan nominal sebelum menyetujui.')
             ->modalContent(fn (Order $record) => view('filament.modals.view-payment-proof', ['order' => $record]))
-            ->form([
-                Forms\Components\Select::make('action')
+            ->schema([
+                Select::make('action')
                     ->options([
                         'approve' => 'Setujui Pembayaran & Booking (Valid)',
                         'reject' => 'Tolak Pembayaran (Tidak Valid / Belum Masuk)',
@@ -279,7 +299,7 @@ class OrderResource extends Resource
                     ->required()
                     ->live()
                     ->label('Keputusan Verifikasi'),
-                Forms\Components\Textarea::make('note')
+                Textarea::make('note')
                     ->label('Alasan Penolakan')
                     ->required(fn (Get $get) => $get('action') === 'reject')
                     ->visible(fn (Get $get) => $get('action') === 'reject'),
@@ -298,9 +318,9 @@ class OrderResource extends Resource
     }
 
     /** Cetak nota di toko (PDF, tab baru). */
-    public static function printNotaAction(): Tables\Actions\Action
+    public static function printNotaAction(): Action
     {
-        return Tables\Actions\Action::make('print_nota')
+        return Action::make('print_nota')
             ->label('Cetak Nota')
             ->icon('heroicon-o-printer')
             ->color('gray')
@@ -309,9 +329,9 @@ class OrderResource extends Resource
     }
 
     /** Kirim tautan nota ke WhatsApp pelanggan (bisa dibuka tanpa akun). */
-    public static function sendNotaAction(): Tables\Actions\Action
+    public static function sendNotaAction(): Action
     {
-        return Tables\Actions\Action::make('send_nota')
+        return Action::make('send_nota')
             ->label('Kirim Nota ke WA')
             ->icon('heroicon-o-chat-bubble-left-ellipsis')
             ->color('gray')
@@ -321,9 +341,9 @@ class OrderResource extends Resource
     }
 
     /** §4.4 QR unggah KTP di meja kasir: pelanggan walk-in tidak perlu login. */
-    public static function ktpLinkAction(): Tables\Actions\Action
+    public static function ktpLinkAction(): Action
     {
-        return Tables\Actions\Action::make('ktp_link')
+        return Action::make('ktp_link')
             ->label('QR Unggah KTP')
             ->icon('heroicon-o-qr-code')
             ->color('gray')
@@ -340,9 +360,9 @@ class OrderResource extends Resource
     }
 
     /** §4.4 Cross-check KTP yang diunggah pelanggan. */
-    public static function checkKtpAction(): Tables\Actions\Action
+    public static function checkKtpAction(): Action
     {
-        return Tables\Actions\Action::make('check_ktp')
+        return Action::make('check_ktp')
             ->label('Cek KTP')
             ->icon('heroicon-o-identification')
             ->color('info')
@@ -350,8 +370,8 @@ class OrderResource extends Resource
                 && $record->status === OrderStatus::Dibooking->value
                 && $record->identityDocument?->status === KtpStatus::MenungguCek->value)
             ->modalContent(fn (Order $record) => view('filament.modals.view-ktp', ['order' => $record]))
-            ->form([
-                Forms\Components\Radio::make('decision')
+            ->schema([
+                Radio::make('decision')
                     ->options(['verify' => 'Cocok dengan KTP asli & pemesan', 'reject' => 'Tidak cocok / buram — minta unggah ulang'])
                     ->default('verify')
                     ->required()
@@ -371,17 +391,17 @@ class OrderResource extends Resource
     }
 
     /** Pelunasan sisa DP di toko (wajib sebelum serah terima). */
-    public static function settlementAction(): Tables\Actions\Action
+    public static function settlementAction(): Action
     {
-        return Tables\Actions\Action::make('pelunasan')
+        return Action::make('pelunasan')
             ->label('Catat Pelunasan')
             ->icon('heroicon-o-banknotes')
             ->color('success')
             ->visible(fn (Order $record) => in_array($record->status, [OrderStatus::Dibooking->value, OrderStatus::SedangDisewa->value], true)
                 && $record->remaining_payment > 0)
             ->modalDescription(fn (Order $record) => 'Sisa tagihan: Rp '.number_format($record->remaining_payment, 0, ',', '.'))
-            ->form([
-                Forms\Components\Select::make('method')
+            ->schema([
+                Select::make('method')
                     ->options(['tunai' => 'Tunai', 'transfer' => 'Transfer Bank', 'qris' => 'QRIS'])
                     ->default('tunai')
                     ->required()
@@ -395,9 +415,9 @@ class OrderResource extends Resource
     }
 
     /** §4.4 Serah terima: Dibooking → Sedang Disewa (syarat: KTP terverifikasi & lunas). */
-    public static function handoverAction(): Tables\Actions\Action
+    public static function handoverAction(): Action
     {
-        return Tables\Actions\Action::make('handover')
+        return Action::make('handover')
             ->label('Serah Terima')
             ->icon('heroicon-o-arrow-up-tray')
             ->color('primary')
@@ -413,9 +433,9 @@ class OrderResource extends Resource
     }
 
     /** §4.2 Barang jual sudah diambil: Dibayar → Selesai. */
-    public static function completeSaleAction(): Tables\Actions\Action
+    public static function completeSaleAction(): Action
     {
-        return Tables\Actions\Action::make('complete_sale')
+        return Action::make('complete_sale')
             ->label('Barang Diambil')
             ->icon('heroicon-o-shopping-bag')
             ->color('success')
@@ -429,9 +449,9 @@ class OrderResource extends Resource
     }
 
     /** §4.5 Pengembalian: kondisi per item, denda overtime otomatis, denda kerusakan, kehilangan. */
-    public static function returnAction(): Tables\Actions\Action
+    public static function returnAction(): Action
     {
-        return Tables\Actions\Action::make('pengembalian')
+        return Action::make('pengembalian')
             ->label('Proses Kembali')
             ->icon('heroicon-o-arrow-down-tray')
             ->color('success')
@@ -448,32 +468,32 @@ class OrderResource extends Resource
                     'items' => self::returnRows($record),
                 ];
             })
-            ->form([
-                Forms\Components\DatePicker::make('returned_date')->required()->label('Tanggal Kembali Aktual'),
-                Forms\Components\TextInput::make('late_days_info')->disabled()->dehydrated(false)->label('Hari Terlambat (dihitung saat simpan)'),
-                Forms\Components\TextInput::make('late_fine')
+            ->schema([
+                DatePicker::make('returned_date')->required()->label('Tanggal Kembali Aktual'),
+                TextInput::make('late_days_info')->disabled()->dehydrated(false)->label('Hari Terlambat (dihitung saat simpan)'),
+                TextInput::make('late_fine')
                     ->numeric()
                     ->minValue(0)
                     ->prefix('Rp')
                     ->label('Denda Overtime (otomatis: tarif harian × hari terlambat, bisa dikoreksi)'),
-                Forms\Components\TextInput::make('fine_note')->label('Catatan Koreksi Denda'),
-                Forms\Components\Repeater::make('items')
+                TextInput::make('fine_note')->label('Catatan Koreksi Denda'),
+                Repeater::make('items')
                     ->label('Pemeriksaan Kondisi per Barang')
                     ->addable(false)
                     ->deletable(false)
                     ->reorderable(false)
                     ->columns(4)
                     ->schema([
-                        Forms\Components\Hidden::make('item_id'),
-                        Forms\Components\TextInput::make('name')->disabled()->dehydrated(false)->label('Barang'),
-                        Forms\Components\TextInput::make('qty')->numeric()->minValue(0)->required()->label('Qty'),
-                        Forms\Components\Select::make('condition')
+                        Hidden::make('item_id'),
+                        TextInput::make('name')->disabled()->dehydrated(false)->label('Barang'),
+                        TextInput::make('qty')->numeric()->minValue(0)->required()->label('Qty'),
+                        Select::make('condition')
                             ->options(['baik' => 'Baik', 'rusak' => 'Rusak', 'hilang' => 'Hilang'])
                             ->required()
                             ->label('Kondisi'),
-                        Forms\Components\TextInput::make('fine_amount')->numeric()->minValue(0)->default(0)->prefix('Rp')->label('Denda Rusak/Ganti'),
+                        TextInput::make('fine_amount')->numeric()->minValue(0)->default(0)->prefix('Rp')->label('Denda Rusak/Ganti'),
                     ]),
-                Forms\Components\Select::make('fine_payment_method')
+                Select::make('fine_payment_method')
                     ->options(['tunai' => 'Tunai di Toko', 'transfer' => 'Transfer Bank', 'qris' => 'QRIS'])
                     ->required()
                     ->label('Metode Bayar Denda (tercatat sebagai pemasukan)'),
@@ -487,9 +507,9 @@ class OrderResource extends Resource
             }));
     }
 
-    public static function releaseKtpAction(): Tables\Actions\Action
+    public static function releaseKtpAction(): Action
     {
-        return Tables\Actions\Action::make('release_ktp')
+        return Action::make('release_ktp')
             ->label('Kembalikan & Hapus KTP')
             ->icon('heroicon-o-lock-open')
             ->color('warning')
@@ -503,9 +523,9 @@ class OrderResource extends Resource
             }));
     }
 
-    public static function cancelAction(): Tables\Actions\Action
+    public static function cancelAction(): Action
     {
-        return Tables\Actions\Action::make('cancel')
+        return Action::make('cancel')
             ->label('Batalkan')
             ->icon('heroicon-o-x-circle')
             ->color('danger')
@@ -513,9 +533,15 @@ class OrderResource extends Resource
                 OrderStatus::MenungguVerifikasi->value, OrderStatus::Dibooking->value, OrderStatus::Dibayar->value,
             ], true))
             ->requiresConfirmation()
-            ->form([Forms\Components\Textarea::make('note')->required()->label('Alasan Pembatalan (mis. no-show)')])
+            ->schema(fn (Order $record) => [
+                Textarea::make('note')->required()->label('Alasan Pembatalan (mis. no-show)'),
+                Toggle::make('refunded')
+                    ->visible($record->total_paid > 0)
+                    ->label('Uang Rp '.number_format($record->total_paid, 0, ',', '.').' dikembalikan ke pelanggan')
+                    ->helperText('Aktifkan bila uangnya dikembalikan, supaya tidak dihitung sebagai pemasukan. Biarkan mati bila DP hangus.'),
+            ])
             ->action(fn (Order $record, array $data) => self::run(function (OrderWorkflow $wf) use ($record, $data) {
-                $wf->cancel($record, $data['note']);
+                $wf->cancel($record, $data['note'], (bool) ($data['refunded'] ?? false));
 
                 return 'Pesanan dibatalkan.';
             }));
@@ -537,30 +563,15 @@ class OrderResource extends Resource
     /** Baris pemeriksaan pengembalian; paket dipecah ke komponennya. */
     private static function returnRows(Order $order): array
     {
-        $order->loadMissing('orderItems.item', 'orderItems.bundle.bundleItems.item');
-        $rows = [];
-
-        foreach ($order->orderItems as $line) {
-            if ($line->item_id) {
-                $rows[$line->item_id] ??= ['item_id' => $line->item_id, 'name' => $line->item?->name ?? $line->item_name, 'qty' => 0, 'condition' => 'baik', 'fine_amount' => 0];
-                $rows[$line->item_id]['qty'] += $line->qty;
-            }
-
-            foreach ($line->bundle?->bundleItems ?? [] as $bi) {
-                $rows[$bi->item_id] ??= ['item_id' => $bi->item_id, 'name' => $bi->item?->name, 'qty' => 0, 'condition' => 'baik', 'fine_amount' => 0];
-                $rows[$bi->item_id]['qty'] += $line->qty * $bi->qty;
-            }
-        }
-
-        return array_values($rows);
+        return array_values(array_map(fn (array $row) => $row + ['condition' => 'baik', 'fine_amount' => 0], $order->rentedItems()));
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListOrders::route('/'),
-            'create' => Pages\CreateOrder::route('/create'),
-            'edit' => Pages\EditOrder::route('/{record}/edit'),
+            'index' => ListOrders::route('/'),
+            'create' => CreateOrder::route('/create'),
+            'edit' => EditOrder::route('/{record}/edit'),
         ];
     }
 }

@@ -1,3 +1,4 @@
+@php($c = config('adzra.colors'))
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -10,7 +11,7 @@
         }
         body {
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            color: #12261A;
+            color: {{ $c[900] }};
             font-size: 10px;
             line-height: 1.3;
             margin: 0;
@@ -20,7 +21,7 @@
             width: 100%;
         }
         .section-box {
-            border: 1px dashed #255238;
+            border: 1px dashed {{ $c[700] }};
             padding: 10px 12px;
             margin-bottom: 6px;
             page-break-inside: avoid;
@@ -30,28 +31,28 @@
         .header-table {
             width: 100%;
             margin-bottom: 6px;
-            border-bottom: 2px solid #255238;
+            border-bottom: 2px solid {{ $c[700] }};
             padding-bottom: 4px;
         }
         .brand-title {
             font-size: 14px;
             font-weight: bold;
-            color: #12261A;
+            color: {{ $c[900] }};
             text-transform: uppercase;
         }
         .brand-sub {
             font-size: 9px;
-            color: #2F6B49;
+            color: {{ $c[600] }};
         }
         .badge-type {
             display: inline-block;
-            background: #E3EFE7;
-            color: #12261A;
+            background: {{ $c[100] }};
+            color: {{ $c[900] }};
             padding: 3px 8px;
             border-radius: 4px;
             font-weight: bold;
             font-size: 9px;
-            border: 1px solid #C2DDCD;
+            border: 1px solid {{ $c[200] }};
         }
         .info-table {
             width: 100%;
@@ -67,21 +68,21 @@
             margin-bottom: 6px;
         }
         .items-table th {
-            background: #E3EFE7;
-            color: #12261A;
+            background: {{ $c[100] }};
+            color: {{ $c[900] }};
             text-align: left;
             padding: 3px 6px;
             font-size: 9px;
-            border: 1px solid #C2DDCD;
+            border: 1px solid {{ $c[200] }};
         }
         .items-table td {
             padding: 2px 6px;
-            border: 1px solid #C2DDCD;
+            border: 1px solid {{ $c[200] }};
             font-size: 9px;
         }
         .total-row td {
             font-weight: bold;
-            background: #F7F4EA;
+            background: {{ $c['cream'] }};
         }
         .signature-table {
             width: 100%;
@@ -95,22 +96,22 @@
         }
         .sign-line {
             width: 140px;
-            border-bottom: 1px solid #12261A;
+            border-bottom: 1px solid {{ $c[900] }};
             margin: 18px auto 2px auto;
         }
         .order-heading {
             font-size: 10px;
             font-weight: bold;
             margin: 4px 0 2px 0;
-            color: #255238;
+            color: {{ $c[700] }};
         }
         .cut-line {
             text-align: center;
-            border-top: 1px dashed #62A67F;
+            border-top: 1px dashed {{ $c[400] }};
             margin: 6px 0 8px 0;
             padding-top: 2px;
             font-size: 9px;
-            color: #62A67F;
+            color: {{ $c[400] }};
             text-transform: uppercase;
             letter-spacing: 1px;
         }
