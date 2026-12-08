@@ -381,7 +381,9 @@ class OrderResource extends Resource
                 if ($data['decision'] === 'verify') {
                     $wf->verifyKtp($record, auth()->user());
 
-                    return 'KTP terverifikasi.';
+                    return $record->status === OrderStatus::SedangDisewa->value
+                        ? 'KTP terverifikasi. Status: Sedang Disewa, barang boleh diserahkan.'
+                        : 'KTP terverifikasi. Catat pelunasan sisa Rp '.number_format($record->remaining_payment, 0, ',', '.').' sebelum barang diserahkan.';
                 }
 
                 $wf->rejectKtp($record, auth()->user());
@@ -390,7 +392,7 @@ class OrderResource extends Resource
             }));
     }
 
-    /** Pelunasan sisa DP di toko (wajib sebelum serah terima). */
+    /** Pelunasan sisa DP di toko (wajib sebelum barang keluar). */
     public static function settlementAction(): Action
     {
         return Action::make('pelunasan')
@@ -410,18 +412,25 @@ class OrderResource extends Resource
             ->action(fn (Order $record, array $data) => self::run(function (OrderWorkflow $wf) use ($record, $data) {
                 $wf->recordSettlement($record, auth()->user(), $data['method']);
 
-                return 'Pelunasan tercatat.';
+                return $record->status === OrderStatus::SedangDisewa->value
+                    ? 'Pelunasan tercatat. Status: Sedang Disewa, barang boleh diserahkan.'
+                    : 'Pelunasan tercatat.'.($record->type === 'rental' && $record->status === OrderStatus::Dibooking->value ? ' Cek KTP pelanggan sebelum barang diserahkan.' : '');
             }));
     }
 
-    /** §4.4 Serah terima: Dibooking → Sedang Disewa (syarat: KTP terverifikasi & lunas). */
+    /**
+     * §4.4 Serah terima manual: Dibooking → Sedang Disewa. Biasanya status sudah berpindah sendiri
+     * saat KTP dicek / pelunasan dicatat; tombol ini hanya muncul untuk pesanan lama yang tertinggal.
+     */
     public static function handoverAction(): Action
     {
         return Action::make('handover')
             ->label('Serah Terima')
             ->icon('heroicon-o-arrow-up-tray')
             ->color('primary')
-            ->visible(fn (Order $record) => $record->type === 'rental' && $record->status === OrderStatus::Dibooking->value)
+            ->visible(fn (Order $record) => $record->type === 'rental' && $record->status === OrderStatus::Dibooking->value
+                && $record->identityDocument?->status === KtpStatus::Terverifikasi->value
+                && $record->remaining_payment <= 0)
             ->requiresConfirmation()
             ->modalHeading('Serah Terima Alat Camping')
             ->modalDescription('Syarat: KTP sudah terverifikasi dan pembayaran lunas. Status akan menjadi "Sedang Disewa".')

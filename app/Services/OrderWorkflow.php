@@ -54,7 +54,10 @@ class OrderWorkflow
         });
     }
 
-    /** Pelunasan sisa DP di toko (PRD §14 no.4: DP wajib lunas sebelum barang keluar). */
+    /**
+     * Pelunasan sisa DP di toko (PRD §14 no.4: DP wajib lunas sebelum barang keluar).
+     * Kalau KTP sudah cocok, pesanan langsung Sedang Disewa.
+     */
     public function recordSettlement(Order $order, User $admin, string $method): void
     {
         DB::transaction(function () use ($order, $admin, $method) {
@@ -76,21 +79,28 @@ class OrderWorkflow
                 'verified_at' => now(),
             ]);
             DB::afterCommit(fn () => Log::info('payment.settled', ['order_no' => $order->order_no, 'method' => $method, 'amount' => $remaining]));
+
+            $order->unsetRelation('payments');
+            $this->startRentalIfReady($order);
         });
-        $order->unsetRelation('payments');
     }
 
     // ---------------------------------------------------------------- §4.4 pengambilan
 
+    /** KTP cocok. Kalau pesanan sudah lunas, pesanan langsung Sedang Disewa. */
     public function verifyKtp(Order $order, User $admin): void
     {
         $doc = $order->identityDocument ?? throw new OrderFlowException('Pelanggan belum mengunggah KTP.');
 
-        $doc->update([
-            'status' => KtpStatus::Terverifikasi->value,
-            'verified_by' => $admin->id,
-            'verified_at' => now(),
-        ]);
+        DB::transaction(function () use ($order, $doc, $admin) {
+            $doc->update([
+                'status' => KtpStatus::Terverifikasi->value,
+                'verified_by' => $admin->id,
+                'verified_at' => now(),
+            ]);
+
+            $this->startRentalIfReady($order);
+        });
     }
 
     public function rejectKtp(Order $order, User $admin): void
@@ -104,7 +114,21 @@ class OrderWorkflow
         ]);
     }
 
-    /** Serah terima sewa: wajib Dibooking, KTP terverifikasi, dan sudah lunas. */
+    /** Dibooking → Sedang Disewa begitu KTP cocok dan sudah lunas. Selain itu tidak berbuat apa-apa. */
+    private function startRentalIfReady(Order $order): void
+    {
+        if ($order->type === 'rental'
+            && $order->status === OrderStatus::Dibooking->value
+            && $order->identityDocument?->status === KtpStatus::Terverifikasi->value
+            && $order->remaining_payment <= 0) {
+            $this->transition($order, OrderStatus::SedangDisewa);
+        }
+    }
+
+    /**
+     * Serah terima manual: wajib Dibooking, KTP terverifikasi, dan sudah lunas.
+     * Biasanya tidak perlu dipanggil: verifyKtp() dan recordSettlement() sudah memindahkan statusnya.
+     */
     public function handover(Order $order): void
     {
         $this->assertStatus($order, [OrderStatus::Dibooking]);

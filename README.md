@@ -7,6 +7,7 @@ Website sewa dan jual alat camping. Pelanggan memesan dan membayar online, lalu 
 ## Dokumentasi
 
 - **[Dokumentasi fitur](docs/README.md):** panduan setiap fitur, untuk pelanggan, kasir, owner, dan developer
+- [Dokumentasi sistem](docs/dokumentasi-sistem.md): alur website, fitur, dan struktur database
 - [PRD](PRD.md): kebutuhan produk
 - [ERD](ERD.md): struktur database
 - [Dokumentasi teknis](dokumentasi.md): arsitektur, audit, checklist production

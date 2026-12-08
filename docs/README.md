@@ -6,6 +6,7 @@ Dokumen lain di repo ini punya tugas berbeda:
 
 | Dokumen | Isi |
 |---|---|
+| [`dokumentasi-sistem.md`](dokumentasi-sistem.md) | Alur website, semua fitur, dan struktur database dalam satu dokumen |
 | [`PRD.md`](../PRD.md) | Kebutuhan produk (apa yang harus dibangun) |
 | [`ERD.md`](../ERD.md) | Struktur tabel database |
 | [`dokumentasi.md`](../dokumentasi.md) | Arsitektur teknis, hasil audit, checklist production |

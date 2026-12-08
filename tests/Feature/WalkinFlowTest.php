@@ -258,10 +258,9 @@ class WalkinFlowTest extends TestCase
 
         $this->assertSame(KtpStatus::MenungguCek->value, $order->fresh()->identityDocument->status);
 
-        // Setelah kasir mencocokkan KTP, serah terima bisa dilakukan.
+        // Setelah kasir mencocokkan KTP (pesanan sudah lunas), barang otomatis Sedang Disewa.
         $admin = User::where('email', 'admin@adzracamping.com')->firstOrFail();
         app(OrderWorkflow::class)->verifyKtp($order->fresh(), $admin);
-        app(OrderWorkflow::class)->handover($order->fresh());
         $this->assertSame(OrderStatus::SedangDisewa->value, $order->fresh()->status);
 
         // Tautan yang sama tidak bisa dipakai lagi setelah barang diserahkan.

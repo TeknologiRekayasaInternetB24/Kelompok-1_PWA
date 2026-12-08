@@ -93,13 +93,13 @@ class OrderFlowTest extends TestCase
         // 4. Serah terima ditolak: KTP belum diverifikasi
         $this->assertFlowBlocked(fn () => $wf->handover($order->fresh()));
 
-        // 5. KTP diverifikasi, tapi DP belum lunas → tetap ditolak
+        // 5. KTP diverifikasi, tapi DP belum lunas → barang belum boleh keluar, tetap Dibooking
         $wf->verifyKtp($order->fresh(), $this->admin());
+        $this->assertSame(OrderStatus::Dibooking->value, $order->fresh()->status);
         $this->assertFlowBlocked(fn () => $wf->handover($order->fresh()));
 
-        // 6. Pelunasan di toko → serah terima berhasil
+        // 6. Pelunasan di toko → otomatis Sedang Disewa (KTP sudah cocok, sudah lunas)
         $wf->recordSettlement($order->fresh(), $this->admin(), 'tunai');
-        $wf->handover($order->fresh());
         $this->assertSame(OrderStatus::SedangDisewa->value, $order->fresh()->status);
 
         // 7. Pengembalian normal → Selesai, KTP terhapus (file + record)
@@ -124,7 +124,7 @@ class OrderFlowTest extends TestCase
         $wf->approvePayment($order, $this->admin());
         $this->post(route('order.upload-ktp', $order->order_no), ['ktp' => UploadedFile::fake()->image('ktp.jpg', 800, 500)]);
         $wf->verifyKtp($order->fresh(), $this->admin());
-        $wf->handover($order->fresh());
+        $this->assertSame(OrderStatus::SedangDisewa->value, $order->fresh()->status, 'Sudah lunas: KTP cocok langsung Sedang Disewa');
 
         // Terlambat 2 hari: tarif harian = 160.000 / 2 hari = 80.000 → denda 160.000
         $wf->processReturn($order->fresh(), $this->admin(), [
@@ -236,6 +236,19 @@ class OrderFlowTest extends TestCase
             'type' => 'rental', 'item_id' => $item->id, 'qty' => 1,
             'start_date' => today()->addDays(5)->toDateString(), 'end_date' => today()->addDays(6)->toDateString(),
         ])->assertStatus(422);
+    }
+
+    public function test_rejected_ktp_keeps_order_booked(): void
+    {
+        $item = $this->rentalItem(5);
+        $order = $this->checkoutRental($this->customer(), $item, 2);
+        $wf = app(OrderWorkflow::class);
+
+        $wf->approvePayment($order, $this->admin());
+        $this->post(route('order.upload-ktp', $order->order_no), ['ktp' => UploadedFile::fake()->image('ktp.jpg', 800, 500)]);
+        $wf->rejectKtp($order->fresh(), $this->admin());
+
+        $this->assertSame(OrderStatus::Dibooking->value, $order->fresh()->status);
     }
 
     public function test_invalid_status_transition_is_blocked(): void

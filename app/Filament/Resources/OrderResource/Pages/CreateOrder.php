@@ -38,7 +38,7 @@ use Illuminate\Support\Str;
  * supaya notanya digabung.
  *
  * Pelanggan membayar di kasir, jadi tidak ada tahap "Menunggu Verifikasi":
- * - sewa → Dibooking + pembayaran tercatat; lanjut KTP lewat QR, lalu Serah Terima
+ * - sewa → Dibooking + pembayaran tercatat; lanjut KTP lewat QR. KTP cocok + lunas → otomatis Sedang Disewa
  * - beli → langsung Selesai (dibayar dan dibawa pulang)
  * Harga dan total selalu dihitung dari data barang.
  */
@@ -270,7 +270,7 @@ class CreateOrder extends CreateRecord
             ->success()
             ->title('Transaksi tersimpan')
             ->body("Pesanan {$numbers}. ".($hasRental
-                ? 'Untuk barang sewa, lanjutkan dari menu Aksi: QR Unggah KTP, Cek KTP, lalu Serah Terima.'
+                ? 'Untuk barang sewa, lanjutkan dari menu Aksi: QR Unggah KTP, lalu Cek KTP. Setelah KTP cocok dan lunas, status otomatis Sedang Disewa.'
                 : 'Pembayaran tercatat dan stok sudah dikurangi.'))
             ->actions(array_filter([
                 Action::make('print')
@@ -339,7 +339,7 @@ class CreateOrder extends CreateRecord
             $rentalTotal = $rental->sum(fn ($line) => $line['qty'] * (float) $line['item']->price * $days);
             $dp = $get('payment_kind') === 'dp';
             $due += $dp ? round($rentalTotal / 2) : $rentalTotal;
-            $notes[] = "Sewa {$days} hari: ".$rupiah($rentalTotal).($dp ? ' (DP 50% sekarang, sisanya sebelum serah terima)' : '');
+            $notes[] = "Sewa {$days} hari: ".$rupiah($rentalTotal).($dp ? ' (DP 50% sekarang, sisanya sebelum barang dibawa)' : '');
         }
 
         if ($sale->isNotEmpty() && $rental->isNotEmpty()) {

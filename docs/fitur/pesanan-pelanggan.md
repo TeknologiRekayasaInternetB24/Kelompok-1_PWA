@@ -53,4 +53,3 @@ Nota sewa terdiri dari 2 bagian (arsip toko dan arsip pelanggan); nota yang hany
 | Template nota | `resources/views/pdf/nota.blade.php`, `pdf/partials/nota-box.blade.php` |
 | Tautan nota & WhatsApp | `app/Support/NotaLink.php` |
 | Test | `tests/Feature/OrderFlowTest.php`, `RbacAccessTest.php` |
-    x   

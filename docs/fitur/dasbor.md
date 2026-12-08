@@ -14,14 +14,14 @@ Tiga kolom di paling atas, satu per alur di PRD. Setiap baris berisi satu langka
 |---|---|---|---|
 | 1. **Cek pembayaran** | Kuning | Pesanan Menunggu Verifikasi | Verifikasi Bayar |
 | 2. **Cek KTP** | Biru | Sewa online, KTP sudah diunggah, belum dicek | Cek KTP |
-| 3. **Serahkan barang** | Hijau | Sewa Dibooking + beli Dibayar | Serah Terima / Barang Diambil |
+| 3. **Menunggu diambil** | Hijau | Sewa Dibooking + beli Dibayar | Cek KTP / Catat Pelunasan (sewa), Barang Diambil (beli) |
 
 **Walk-in** (datang langsung dan bayar di kasir)
 
 | Langkah | Warna | Isinya | Tindakan |
 |---|---|---|---|
 | 1. **Cek KTP** | Biru | Sewa walk-in, KTP sudah diunggah, belum dicek. Keterangannya menyebut berapa yang belum unggah sama sekali. | QR Unggah KTP, lalu Cek KTP |
-| 2. **Serah terima** | Hijau | Sewa walk-in Dibooking (sudah dibayar) | Serah Terima |
+| 2. **Menunggu diambil** | Hijau | Sewa walk-in Dibooking (sudah dibayar) | Cek KTP, lalu status otomatis Sedang Disewa |
 
 Di bawahnya ada tombol **Transaksi walk-in baru**. Walk-in tidak punya langkah "cek pembayaran" karena uangnya diterima langsung oleh kasir.
 

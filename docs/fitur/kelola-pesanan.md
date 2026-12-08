@@ -32,7 +32,7 @@ Selesai, Ditolak, Kedaluwarsa, dan Dibatalkan adalah status akhir; setelah itu s
 | **QR Unggah KTP** | Sewa Dibooking, KTP belum diverifikasi | Menampilkan QR (dan tautan untuk WhatsApp) supaya pelanggan mengunggah KTP dari HP tanpa login. Berlaku 30 menit. |
 | **Cek KTP** | Sewa Dibooking, KTP sudah diunggah | Cocokkan foto dengan KTP asli. Pilih *Cocok* atau *Tidak cocok* (pelanggan diminta unggah ulang). |
 | **Catat Pelunasan** | Dibooking / Sedang Disewa, masih ada sisa | Mencatat sisa DP yang dibayar di toko (tunai, transfer, atau QRIS) |
-| **Serah Terima** | Sewa Dibooking | Dibooking → Sedang Disewa. **Ditolak sistem** kalau KTP belum terverifikasi atau masih ada sisa bayar. |
+| **Serah Terima** | Hanya pesanan lama: sewa Dibooking yang sudah lunas dan KTP-nya cocok | Dibooking → Sedang Disewa. Pesanan baru tidak butuh tombol ini: statusnya berpindah sendiri saat **Cek KTP** atau **Catat Pelunasan** membuat syaratnya lengkap. |
 | **Barang Diambil** | Beli Dibayar | Dibayar → Selesai |
 | **Proses Kembali** | Sedang Disewa | Lihat [Pengembalian & denda](pengembalian-dan-denda.md) |
 | **Kembalikan & Hapus KTP** | KTP berstatus Ditahan | Melepas KTP setelah urusan barang hilang selesai |
@@ -41,7 +41,7 @@ Selesai, Ditolak, Kedaluwarsa, dan Dibatalkan adalah status akhir; setelah itu s
 | **Kirim Nota ke WA** | Pelanggan punya nomor HP | Membuka WhatsApp ke nomor pelanggan dengan pesan berisi tautan nota |
 | **Detail** | Selalu | Lihat data pesanan dan bukti bayar. Data utama tidak bisa diedit, hanya catatan. |
 
-Kalau aksi ditolak, misalnya serah terima padahal belum lunas, alasannya tampil di notifikasi merah.
+Kalau aksi ditolak, alasannya tampil di notifikasi merah.
 
 ## Pelanggan online datang mengambil (PRD §4.4 skenario A)
 
@@ -50,7 +50,7 @@ Buka tab **Online**, lalu:
 1. Cari pesanan (kolom cari menerima nomor pesanan atau nama pelanggan).
 2. Pelanggan unggah foto KTP dari halaman pesanannya. Kalau dia tidak bisa login, pakai **QR Unggah KTP**. Lalu klik **Cek KTP**.
 3. Kalau pelanggan bayar DP, klik **Catat Pelunasan**.
-4. Klik **Serah Terima**, lalu **Cetak Nota** atau **Kirim Nota ke WA**.
+4. Begitu KTP cocok dan pesanan lunas, status otomatis **Sedang Disewa**. Serahkan barang, lalu **Cetak Nota** atau **Kirim Nota ke WA**.
 
 ## Pelanggan walk-in (PRD §4.4 skenario B)
 
@@ -64,7 +64,7 @@ Klik **Transaksi walk-in** di sidebar (atau tombol yang sama di dasbor dan di Ke
 
 Hasilnya:
 
-- **Barang sewa** jadi pesanan sewa berstatus **Dibooking** dengan pembayaran tercatat. Lanjutkan dari menu Aksi: **QR Unggah KTP** → **Cek KTP** → (**Catat Pelunasan** kalau DP) → **Serah Terima**.
+- **Barang sewa** jadi pesanan sewa berstatus **Dibooking** dengan pembayaran tercatat. Lanjutkan dari menu Aksi: **QR Unggah KTP** → **Cek KTP** → (**Catat Pelunasan** kalau DP). Setelah itu status otomatis **Sedang Disewa**.
 - **Barang jual** jadi pesanan beli yang langsung **Selesai**, dan stoknya berkurang.
 - **Campuran:** sistem membuat dua pesanan (sewa dan beli), karena alur keduanya berbeda: hanya barang sewa yang perlu KTP, serah terima, dan pengembalian. Keduanya diikat satu **nomor transaksi** (`ADZ-TX-…`) dan berbagi satu nota.
 

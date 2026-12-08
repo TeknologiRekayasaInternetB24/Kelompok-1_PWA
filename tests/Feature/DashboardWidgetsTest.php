@@ -49,8 +49,8 @@ class DashboardWidgetsTest extends TestCase
         $counts = array_map(fn ($lane) => array_column($lane['steps'], 'count', 'label'), $lanes);
 
         $this->assertSame([
-            'online' => ['Cek pembayaran' => 2, 'Cek KTP' => 1, 'Serahkan barang' => 2],
-            'walkin' => ['Cek KTP' => 1, 'Serah terima' => 2],
+            'online' => ['Cek pembayaran' => 2, 'Cek KTP' => 1, 'Menunggu diambil' => 2],
+            'walkin' => ['Cek KTP' => 1, 'Menunggu diambil' => 2],
             'return' => ['Harus kembali' => 3],
         ], $counts);
         $this->assertSame('1 dijadwalkan ambil hari ini', $lanes['online']['steps'][2]['hint']);

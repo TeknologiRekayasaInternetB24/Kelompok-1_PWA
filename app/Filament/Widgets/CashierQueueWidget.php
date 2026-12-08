@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Antrean kasir, dipisah per alur PRD:
- * - Online (§4.1–4.4 A): cek pembayaran → cek KTP → serahkan barang
- * - Walk-in (§4.4 B): sudah bayar di kasir → KTP lewat QR → serah terima
+ * - Online (§4.1–4.4 A): cek pembayaran → cek KTP (+ pelunasan) → otomatis Sedang Disewa
+ * - Walk-in (§4.4 B): sudah bayar di kasir → KTP lewat QR → otomatis Sedang Disewa
  * - Pengembalian (§4.5): sama untuk keduanya
  * Tiap baris membuka daftar pesanan dengan tab dan filter yang sama dengan hitungannya.
  */
@@ -61,7 +61,7 @@ class CashierQueueWidget extends Widget
                             'url' => $orders('online', $ktp),
                         ],
                         [
-                            'label' => 'Serahkan barang', 'tone' => 'primary', 'count' => $c['online_ready'],
+                            'label' => 'Menunggu diambil', 'tone' => 'primary', 'count' => $c['online_ready'],
                             'hint' => $c['online_pickup_today'] ? "{$c['online_pickup_today']} dijadwalkan ambil hari ini" : 'Tidak ada jadwal ambil hari ini',
                             'url' => $orders('online', $ready),
                         ],
@@ -79,8 +79,8 @@ class CashierQueueWidget extends Widget
                             'url' => $orders('walkin', $ktp),
                         ],
                         [
-                            'label' => 'Serah terima', 'tone' => 'primary', 'count' => $c['walkin_ready'],
-                            'hint' => 'Sudah dibayar, tinggal KTP dan serah terima',
+                            'label' => 'Menunggu diambil', 'tone' => 'primary', 'count' => $c['walkin_ready'],
+                            'hint' => 'Setelah KTP cocok dan lunas, status otomatis Sedang Disewa',
                             'url' => $orders('walkin', $ready),
                         ],
                     ],
