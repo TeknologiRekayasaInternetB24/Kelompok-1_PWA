@@ -8,6 +8,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use App\Models\Setting;
 use App\Support\HeroDefaults;
+use App\Support\ImageField;
 use App\Rules\SafeLink;
 use Filament\Forms;
 use Filament\Forms\Concerns\InteractsWithForms;
@@ -42,7 +43,7 @@ class ManageSettings extends Page implements HasForms
             abort(403, 'Akses terbatas hanya untuk Owner.');
         }
 
-        $this->form->fill([
+        $initial = [
             'store_name' => Setting::get('store_name'),
             'store_address' => Setting::get('store_address'),
             'store_phone' => Setting::get('store_phone'),
@@ -63,7 +64,12 @@ class ManageSettings extends Page implements HasForms
             'hero_cta_primary_url' => Setting::get('hero_cta_primary_url', '/katalog?type=rental'),
             'hero_cta_secondary_text' => Setting::get('hero_cta_secondary_text', 'Lihat Paket Bundle'),
             'hero_cta_secondary_url' => Setting::get('hero_cta_secondary_url', '/paket'),
-        ]);
+        ];
+
+        $initial = ImageField::hydrateSetting($initial, 'hero_bg_image');
+        $initial = ImageField::hydrateSetting($initial, 'qris_image_url');
+
+        $this->form->fill($initial);
     }
 
     public function form(Schema $schema): Schema
@@ -82,11 +88,13 @@ class ManageSettings extends Page implements HasForms
                             ->required()
                             ->label('Deskripsi Subjudul Hero')
                             ->columnSpanFull(),
-                        TextInput::make('hero_bg_image')
-                            ->url()
-                            ->label('URL Foto Hero')
-                            ->helperText('Foto barang atau toko Adzra. Ditampilkan tegak (4:5) di desktop dan mendatar di HP, jadi letakkan objek di tengah. Lebar minimal 1200 px.')
-                            ->columnSpanFull(),
+                        ImageField::make(
+                            'hero_bg_image',
+                            'settings',
+                            'Foto Hero',
+                            'Drag & drop atau pilih JPG/PNG/WebP (maks. 3 MB). Rekomendasi lebar min. 1200 px dengan objek utama di tengah agar cocok di desktop (4:5) maupun HP.',
+                            ['4:5', '16:9', '4:3'],
+                        ),
                         TextInput::make('hero_cta_primary_text')
                             ->required()
                             ->label('Teks Tombol Utama'),
@@ -156,10 +164,14 @@ class ManageSettings extends Page implements HasForms
                             ->rows(3)
                             ->label('Informasi Rekening Bank (BCA / Mandiri / BNI)')
                             ->helperText('Ditampilkan kepada pelanggan pada halaman checkout'),
-                        TextInput::make('qris_image_url')
-                            ->url()->rule('starts_with:https://')->maxLength(2048)
-                            ->label('URL Gambar QRIS Statis Toko')
-                            ->helperText('Link HTTPS gambar QR code toko'),
+                        ImageField::make(
+                            'qris_image_url',
+                            'settings',
+                            'Gambar QRIS Statis Toko',
+                            'Drag & drop atau pilih PNG/JPG/WebP (maks. 2 MB). Rekomendasi rasio 1:1 (mis. 600×600 px) agar QR code terbaca jelas.',
+                            ['1:1'],
+                            2048,
+                        ),
                     ]),
 
                 Section::make('Syarat & Ketentuan Serta Keamanan')
@@ -180,6 +192,8 @@ class ManageSettings extends Page implements HasForms
         }
 
         $state = $this->form->getState();
+        ImageField::resolveUrl($state, 'hero_bg_image');
+        ImageField::resolveUrl($state, 'qris_image_url');
         // Hanya nama isian yang berubah; nilainya (mis. rekening) tidak masuk log
         $changed = array_keys(array_filter($state, fn ($val, $key) => (string) Setting::get($key) !== (string) $val, ARRAY_FILTER_USE_BOTH));
 

@@ -211,18 +211,12 @@
 
             <!-- Form Upload KTP: hanya saat Dibooking & KTP belum diverifikasi (OrderPolicy::uploadKtp) -->
             @can('uploadKtp', $order)
-                <form method="POST" action="{{ route('order.upload-ktp', $order->order_no) }}" enctype="multipart/form-data" class="space-y-3 pt-2">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-bold text-[var(--text)] mb-1">
-                            Pilih Foto KTP Asli (Maks 3 MB, JPG/PNG):
-                        </label>
-                        <input type="file" name="ktp" accept=".jpg,.jpeg,.png" required class="block w-full text-xs text-[var(--text)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[var(--primary)] file:text-[var(--on-primary)] hover:file:opacity-90 border border-[var(--border)] rounded-xl bg-[var(--bg)] p-1">
-                    </div>
-                    <button type="submit" class="btn-primary py-2.5 px-6 rounded-xl text-xs font-bold shadow-sm">
-                        Unggah Foto KTP Sekarang
-                    </button>
-                </form>
+                <div class="pt-2">
+                    @include('frontend.partials.ktp_dropzone', [
+                        'action' => route('order.upload-ktp', $order->order_no),
+                        'buttonLabel' => 'Unggah Foto KTP Sekarang',
+                    ])
+                </div>
             @endcan
         </div>
     @endif

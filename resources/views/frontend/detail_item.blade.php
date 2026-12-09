@@ -49,9 +49,10 @@
                     src="{{ $item->image_url ?? 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80' }}" 
                     alt="{{ $item->name }}" 
                     loading="lazy" 
+                    decoding="async"
                     referrerpolicy="no-referrer"
                     onerror="this.src='https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80';"
-                    class="w-full h-full object-cover transition-transform duration-200 ease-out will-change-transform"
+                    class="w-full h-full object-contain transition-transform duration-200 ease-out will-change-transform"
                     :style="zoomed ? `transform: scale(2.2); transform-origin: ${zoomX}% ${zoomY}%;` : 'transform: scale(1);'"
                 >
 

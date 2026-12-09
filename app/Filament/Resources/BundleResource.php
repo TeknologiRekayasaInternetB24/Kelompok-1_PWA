@@ -19,6 +19,7 @@ use App\Filament\Resources\BundleResource\Pages\EditBundle;
 use App\Filament\Resources\BundleResource\Pages;
 use App\Filament\DeleteApproval;
 use App\Models\Bundle;
+use App\Support\ImageField;
 use Filament\Forms;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -54,10 +55,12 @@ class BundleResource extends Resource
                             ->maxValue(100000000)
                             ->prefix('Rp')
                             ->label('Tarif Paket per Hari'),
-                        TextInput::make('image_url')
-                            ->url()->rule('starts_with:https://')
-                            ->label('URL Foto Paket (Link Eksternal)')
-                            ->maxLength(2048),
+                        ImageField::make(
+                            'image_url',
+                            'bundles',
+                            'Foto Paket',
+                            'Drag & drop atau pilih JPG/PNG/WebP (maks. 3 MB). Rekomendasi rasio 4:3 atau 1:1 (mis. 800×600 px) agar pas di kartu paket dan web tetap ringan.',
+                        ),
                         Toggle::make('is_active')
                             ->default(true)
                             ->label('Status Aktif'),
@@ -105,7 +108,8 @@ class BundleResource extends Resource
             ->columns([
                 ImageColumn::make('image_url')
                     ->label('Foto')
-                    ->circular(),
+                    ->circular()
+                    ->getStateUsing(fn (Bundle $record): ?string => $record->image_url ? (str_starts_with($record->image_url, '/storage/') ? url($record->image_url) : $record->image_url) : null),
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable()

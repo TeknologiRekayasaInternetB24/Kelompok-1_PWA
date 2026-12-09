@@ -9,6 +9,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Repeater;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Forms\Components\Placeholder;
@@ -84,14 +85,33 @@ class CreateOrder extends CreateRecord
                         ->label('Catatan'),
                 ])->columns(2),
 
-            Section::make('Barang')
-                ->description('Barang sewa dan barang jual boleh dicampur dalam satu transaksi.')
+            Section::make('Jenis Transaksi & Barang')
+                ->description('Pilih jenis transaksi terlebih dahulu agar daftar barang sesuai dan tidak bertumpukan.')
                 ->schema([
+                    ToggleButtons::make('transaction_type')
+                        ->label('Jenis Transaksi')
+                        ->options([
+                            'rental' => 'Sewa Alat',
+                            'sale' => 'Beli Barang',
+                            'mixed' => 'Campur (Sewa & Beli)',
+                        ])
+                        ->icons([
+                            'rental' => 'heroicon-m-calendar-days',
+                            'sale' => 'heroicon-m-shopping-bag',
+                            'mixed' => 'heroicon-m-squares-plus',
+                        ])
+                        ->default('rental')
+                        ->inline()
+                        ->live()
+                        ->dehydrated(false)
+                        ->afterStateUpdated(function (Set $set): void {
+                            $set('lines', [['item_id' => null, 'qty' => 1]]);
+                        }),
                     Repeater::make('lines')
                         ->hiddenLabel()
                         ->schema([
                             Select::make('item_id')
-                                ->options(fn () => self::itemOptions())
+                                ->options(fn (Get $get) => self::itemOptions($get('../../transaction_type')))
                                 ->searchable()
                                 ->required()
                                 ->live()
@@ -141,13 +161,13 @@ class CreateOrder extends CreateRecord
             Section::make('Pembayaran di kasir')
                 ->schema([
                     ToggleButtons::make('payment_kind')
-                        ->options(['penuh' => 'Bayar penuh', 'dp' => 'DP 50% sewa'])
+                        ->options(['penuh' => 'Bayar penuh'])
                         ->default('penuh')
                         ->inline()
                         ->required()
-                        ->live()
+                        ->dehydrated(false)
                         ->visible(fn (Get $get) => self::hasRental($get))
-                        ->helperText('DP hanya untuk barang sewa. Barang jual selalu dibayar penuh.')
+                        ->helperText('Transaksi walk-in selalu dibayar penuh saat di kasir.')
                         ->label('Nominal'),
                     ToggleButtons::make('payment_method')
                         ->options(['tunai' => 'Tunai', 'transfer' => 'Transfer', 'qris' => 'QRIS'])
@@ -205,7 +225,7 @@ class CreateOrder extends CreateRecord
                 $this->orders[] = $this->createOrder($type, $byType[$type], $items, $shared + [
                     'start_date' => $type === 'rental' ? $start : null,
                     'end_date' => $type === 'rental' ? $end : null,
-                ], $type === 'rental' && ($data['payment_kind'] ?? null) === 'dp', $data['payment_method']);
+                ], false, $data['payment_method']);
             }
         }
 
@@ -287,10 +307,13 @@ class CreateOrder extends CreateRecord
 
     // ------------------------------------------------------------------ helper
 
-    /** Pilihan barang dikelompokkan per jenis, dengan harganya. */
-    private static function itemOptions(): array
+    /** Pilihan barang dikelompokkan per jenis, difilter berdasarkan jenis transaksi walk-in. */
+    private static function itemOptions(?string $transactionType = null): array
     {
-        return Item::where('is_active', true)->orderBy('name')->get(['id', 'name', 'type', 'price'])
+        return Item::where('is_active', true)
+            ->when(in_array($transactionType, ['rental', 'sale'], true), fn ($q) => $q->where('type', $transactionType))
+            ->orderBy('name')
+            ->get(['id', 'name', 'type', 'price'])
             ->groupBy(fn (Item $i) => $i->type === 'rental' ? 'Sewa (tarif per hari)' : 'Jual')
             ->sortKeysDesc()
             ->map(fn (Collection $group) => $group->mapWithKeys(fn (Item $i) => [
@@ -337,9 +360,8 @@ class CreateOrder extends CreateRecord
 
             $days = RentalPeriod::daysBetween((string) $get('start_date'), (string) $get('end_date'));
             $rentalTotal = $rental->sum(fn ($line) => $line['qty'] * (float) $line['item']->price * $days);
-            $dp = $get('payment_kind') === 'dp';
-            $due += $dp ? round($rentalTotal / 2) : $rentalTotal;
-            $notes[] = "Sewa {$days} hari: ".$rupiah($rentalTotal).($dp ? ' (DP 50% sekarang, sisanya sebelum barang dibawa)' : '');
+            $due += $rentalTotal;
+            $notes[] = "Sewa {$days} hari: ".$rupiah($rentalTotal).' (Bayar penuh di kasir)';
         }
 
         if ($sale->isNotEmpty() && $rental->isNotEmpty()) {
