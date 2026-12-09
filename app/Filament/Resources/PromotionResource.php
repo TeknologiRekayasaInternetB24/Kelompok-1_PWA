@@ -60,6 +60,8 @@ class PromotionResource extends Resource
                             ->disk('public')
                             ->directory('promotions')
                             ->visibility('public')
+                            ->fetchFileInformation(false)
+                            ->imagePreviewHeight('160')
                             ->label('Unggah Gambar Banner Iklan')
                             ->helperText('JPG, PNG, atau WebP, maksimal 2 MB.'),
                         TextInput::make('button_text')

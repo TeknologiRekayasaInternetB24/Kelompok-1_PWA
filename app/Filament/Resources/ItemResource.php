@@ -21,6 +21,7 @@ use App\Filament\Resources\ItemResource\Pages\EditItem;
 use App\Filament\Resources\ItemResource\Pages;
 use App\Filament\DeleteApproval;
 use App\Models\Item;
+use App\Support\ImageField;
 use App\Models\Setting;
 use Filament\Forms;
 use Filament\Resources\Resource;
@@ -79,11 +80,12 @@ class ItemResource extends Resource
                             ->maxValue(10000)
                             ->default(0)
                             ->label('Total Stok Fisik'),
-                        TextInput::make('image_url')
-                            ->url()->rule('starts_with:https://')
-                            ->label('URL Foto Barang (Link Eksternal)')
-                            ->helperText('Masukkan tautan gambar HTTPS eksternal (Unsplash, Cloudinary, Imgur, dsb).')
-                            ->maxLength(2048),
+                        ImageField::make(
+                            'image_url',
+                            'items',
+                            'Foto Barang',
+                            'Drag & drop atau pilih JPG/PNG/WebP (maks. 3 MB). Rekomendasi rasio 4:3 atau 1:1 (mis. 800×600 px) agar pas di kartu katalog dan web tetap ringan.',
+                        ),
                         Toggle::make('is_active')
                             ->default(true)
                             ->label('Status Aktif / Ditampilkan'),
@@ -103,6 +105,7 @@ class ItemResource extends Resource
                 ImageColumn::make('image_url')
                     ->label('Foto')
                     ->circular()
+                    ->getStateUsing(fn (Item $record): ?string => $record->image_url ? (str_starts_with($record->image_url, '/storage/') ? url($record->image_url) : $record->image_url) : null)
                     ->defaultImageUrl('https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=150&q=80'),
                 TextColumn::make('name')
                     ->searchable()

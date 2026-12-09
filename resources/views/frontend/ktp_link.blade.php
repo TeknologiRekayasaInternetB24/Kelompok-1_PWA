@@ -26,16 +26,10 @@
                 <p class="text-sm text-[var(--text)]">Foto KTP asli Anda. Kasir akan mencocokkannya sebelum alat diserahkan.</p>
             @endif
 
-            <form method="POST" action="{{ request()->fullUrl() }}" enctype="multipart/form-data" class="space-y-3">
-                @csrf
-                <label for="ktp" class="block text-sm font-bold text-[var(--text)]">Foto KTP (JPG/PNG, maks. 3 MB)</label>
-                <input id="ktp" type="file" name="ktp" accept="image/jpeg,image/png" capture="environment" required
-                       class="block w-full text-sm text-[var(--text)] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-[var(--primary)] file:text-[var(--on-primary)] border border-[var(--border)] rounded-xl bg-[var(--bg)] p-1">
-                @error('ktp')
-                    <p class="text-sm font-semibold text-red-700 dark:text-red-300">{{ $message }}</p>
-                @enderror
-                <button type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-bold">Kirim foto KTP</button>
-            </form>
+            @include('frontend.partials.ktp_dropzone', [
+                'action' => request()->fullUrl(),
+                'buttonLabel' => 'Kirim foto KTP',
+            ])
         @elseif ($doc?->status === 'terverifikasi')
             <p class="text-sm text-[var(--text)]">KTP Anda sudah diverifikasi. Tidak perlu mengunggah lagi.</p>
         @else

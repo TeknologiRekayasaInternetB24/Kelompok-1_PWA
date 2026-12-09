@@ -95,7 +95,7 @@ class WalkinFlowTest extends TestCase
         $this->assertSame(0, Order::count());
     }
 
-    public function test_walkin_dp_must_be_settled_before_handover(): void
+    public function test_walkin_rental_only_allows_full_payment(): void
     {
         $item = $this->item('rental', 50000);
 
@@ -105,7 +105,7 @@ class WalkinFlowTest extends TestCase
                 'lines' => [['item_id' => $item->id, 'qty' => 1]],
                 'start_date' => today()->addDay()->toDateString(),
                 'end_date' => today()->addDays(2)->toDateString(),
-                'payment_kind' => 'dp',
+                'payment_kind' => 'penuh',
                 'payment_method' => 'qris',
             ])
             ->call('create')
@@ -113,9 +113,9 @@ class WalkinFlowTest extends TestCase
 
         $order = Order::latest('id')->firstOrFail();
         $this->assertEquals(50000, (float) $order->total);
-        $this->assertEquals(25000, (float) $order->dp_amount);
-        $this->assertSame(PaymentStatus::Dp->value, $order->payments()->sole()->status);
-        $this->assertEquals(25000, $order->remaining_payment);
+        $this->assertEquals(0, (float) $order->dp_amount);
+        $this->assertSame(PaymentStatus::Lunas->value, $order->payments()->sole()->status);
+        $this->assertEquals(0, $order->remaining_payment);
     }
 
     public function test_walkin_sale_is_finished_immediately_and_reduces_stock(): void
@@ -125,6 +125,7 @@ class WalkinFlowTest extends TestCase
         Livewire::test(CreateOrder::class)
             ->fillForm([
                 'user_id' => $this->walkinCustomer()->id,
+                'transaction_type' => 'sale',
                 'lines' => [['item_id' => $item->id, 'qty' => 3]],
                 'payment_method' => 'transfer',
             ])
@@ -147,6 +148,7 @@ class WalkinFlowTest extends TestCase
         Livewire::test(CreateOrder::class)
             ->fillForm([
                 'user_id' => $this->walkinCustomer()->id,
+                'transaction_type' => 'mixed',
                 'lines' => [['item_id' => $tent->id, 'qty' => 1], ['item_id' => $gas->id, 'qty' => 2]],
                 'start_date' => today()->toDateString(),
                 'end_date' => today()->addDay()->toDateString(),
@@ -168,10 +170,11 @@ class WalkinFlowTest extends TestCase
         Livewire::test(CreateOrder::class)
             ->fillForm([
                 'user_id' => $this->walkinCustomer()->id,
+                'transaction_type' => 'mixed',
                 'lines' => [['item_id' => $tent->id, 'qty' => 1], ['item_id' => $gas->id, 'qty' => 2]],
                 'start_date' => today()->toDateString(),
                 'end_date' => today()->addDays(2)->toDateString(),
-                'payment_kind' => 'dp',
+                'payment_kind' => 'penuh',
                 'payment_method' => 'tunai',
             ])
             ->call('create')
@@ -185,7 +188,7 @@ class WalkinFlowTest extends TestCase
         $this->assertSame(['rental', OrderStatus::Dibooking->value], [$rental->type, $rental->status]);
         $this->assertSame([$tent->id], $rental->orderItems->pluck('item_id')->all());
         $this->assertEquals(80000, (float) $rental->total);
-        $this->assertSame(PaymentStatus::Dp->value, $rental->payments->sole()->status); // DP hanya untuk sewa
+        $this->assertSame(PaymentStatus::Lunas->value, $rental->payments->sole()->status); // walk-in selalu bayar penuh
 
         $this->assertSame(['sale', OrderStatus::Selesai->value], [$sale->type, $sale->status]);
         $this->assertSame([$gas->id], $sale->orderItems->pluck('item_id')->all());

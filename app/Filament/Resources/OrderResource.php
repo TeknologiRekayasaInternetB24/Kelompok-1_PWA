@@ -198,6 +198,7 @@ class OrderResource extends Resource
                 ->withExists(['payments as has_proof' => fn ($q) => $q->whereNotNull('proof_path')]))
             ->columns([
                 TextColumn::make('order_no')->searchable()->sortable()->fontFamily('mono')->weight('bold')->label('No. Order'),
+                TextColumn::make('created_at')->dateTime('d/m/Y H:i')->sortable()->label('Tgl Pesan'),
                 TextColumn::make('user.name')->searchable()->label('Pelanggan'),
                 TextColumn::make('type')
                     ->badge()
@@ -223,13 +224,36 @@ class OrderResource extends Resource
                     ->badge()
                     ->placeholder('-')
                     ->formatStateUsing(fn ($state, Order $record) => $record->identityDocument?->status_label),
-                TextColumn::make('total')->money('IDR')->weight('bold')->label('Total'),
-                TextColumn::make('created_at')->dateTime('d/m/Y H:i')->toggleable(isToggledHiddenByDefault: true)->label('Dibuat'),
+                TextColumn::make('total')->money('IDR')->weight('bold')->sortable()->label('Total'),
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')->options(OrderStatus::options()),
                 SelectFilter::make('type')->options(['rental' => 'Sewa', 'sale' => 'Beli']),
+                SelectFilter::make('periode_dibuat')
+                    ->label('Periode Tanggal Pesan')
+                    ->options([
+                        'hari_ini' => 'Hari Ini',
+                        'minggu_ini' => 'Minggu Ini',
+                        'bulan_ini' => 'Bulan Ini',
+                        'tahun_ini' => 'Tahun Ini',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'hari_ini' => $query->whereDate('created_at', today()),
+                        'minggu_ini' => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]),
+                        'bulan_ini' => $query->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year),
+                        'tahun_ini' => $query->whereYear('created_at', now()->year),
+                        default => $query,
+                    }),
+                Filter::make('tanggal_pesanan')
+                    ->label('Rentang Tanggal Pesan')
+                    ->form([
+                        Forms\Components\DatePicker::make('dari')->label('Dari Tanggal'),
+                        Forms\Components\DatePicker::make('sampai')->label('Sampai Tanggal'),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['dari'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '>=', $date))
+                        ->when($data['sampai'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date))),
                 // Dipakai tautan antrean di dasbor (CashierQueueWidget).
                 Filter::make('ktp_menunggu')
                     ->label('KTP belum dicek')
@@ -247,6 +271,7 @@ class OrderResource extends Resource
                     self::viewProofAction(),
                     self::verifyPaymentAction(),
                     self::ktpLinkAction(),
+                    self::uploadKtpManualAction(),
                     self::checkKtpAction(),
                     self::settlementAction(),
                     self::handoverAction(),
@@ -357,6 +382,50 @@ class OrderResource extends Resource
             ]))
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Tutup');
+    }
+
+    /** Unggah foto KTP manual langsung oleh kasir (drag & drop). */
+    public static function uploadKtpManualAction(): Action
+    {
+        return Action::make('upload_ktp_manual')
+            ->label('Upload KTP Manual')
+            ->icon('heroicon-o-arrow-up-tray')
+            ->color('primary')
+            ->visible(fn (Order $record) => $record->acceptsKtpUpload())
+            ->modalHeading(fn (Order $record) => 'Upload KTP Manual #'.$record->order_no)
+            ->modalDescription('Drag & drop foto KTP pelanggan (JPG/PNG, maks. 3 MB). Disimpan terenkripsi di disk privat.')
+            ->schema([
+                Forms\Components\FileUpload::make('ktp_file')
+                    ->label('Foto KTP Pelanggan (Drag & Drop)')
+                    ->disk('local')
+                    ->directory('private/ktp-temp')
+                    ->acceptedFileTypes(['image/jpeg', 'image/png'])
+                    ->maxSize(3072)
+                    ->fetchFileInformation(false)
+                    ->imagePreviewHeight('180')
+                    ->required(),
+                Forms\Components\Toggle::make('verify_now')
+                    ->label('Langsung verifikasi KTP cocok dengan asli')
+                    ->default(true),
+            ])
+            ->action(fn (Order $record, array $data) => self::run(function (OrderWorkflow $wf) use ($record, $data) {
+                $tempPath = $data['ktp_file'];
+                $fullPath = \Illuminate\Support\Facades\Storage::disk('local')->path($tempPath);
+                $uploaded = new \Illuminate\Http\UploadedFile($fullPath, basename($fullPath), mime_content_type($fullPath) ?: 'image/jpeg', null, true);
+
+                app(\App\Services\KtpStorage::class)->store($record, $uploaded);
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($tempPath);
+
+                if (! empty($data['verify_now'])) {
+                    $wf->verifyKtp($record->fresh(), auth()->user());
+
+                    return $record->fresh()->status === OrderStatus::SedangDisewa->value
+                        ? 'KTP diunggah & terverifikasi. Status: Sedang Disewa.'
+                        : 'KTP diunggah & terverifikasi.';
+                }
+
+                return 'Foto KTP berhasil diunggah. Silakan pilih Cek KTP untuk verifikasi.';
+            }));
     }
 
     /** §4.4 Cross-check KTP yang diunggah pelanggan. */

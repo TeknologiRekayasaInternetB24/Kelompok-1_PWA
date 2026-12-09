@@ -46,8 +46,9 @@
                     src="{{ $bundle->image_url ?? 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=800&q=80' }}" 
                     alt="{{ $bundle->name }}" 
                     loading="lazy" 
+                    decoding="async"
                     referrerpolicy="no-referrer"
-                    class="w-full h-full object-cover transition-transform duration-200 ease-out will-change-transform"
+                    class="w-full h-full object-contain transition-transform duration-200 ease-out will-change-transform"
                     :style="zoomed ? `transform: scale(2.2); transform-origin: ${zoomX}% ${zoomY}%;` : 'transform: scale(1);'"
                 >
 
