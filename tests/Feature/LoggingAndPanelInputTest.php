@@ -52,7 +52,7 @@ class LoggingAndPanelInputTest extends TestCase
         $this->assertNotSame('-5', (string) Setting::get('expire_hours'));
 
         Livewire::test(CreateItem::class)
-            ->fillForm(['name' => 'Tenda Minus', 'type' => 'rental', 'price' => -50000, 'stock_total' => -3, 'image_url' => 'http://contoh.test/a.jpg'])
+            ->fillForm(['name' => 'Tenda Minus', 'type' => 'rental', 'price' => -50000, 'stock_total' => -3, 'image_url_source' => 'link', 'image_url' => 'http://contoh.test/a.jpg'])
             ->call('create')
             ->assertHasFormErrors(['price', 'stock_total', 'image_url']);
     }
