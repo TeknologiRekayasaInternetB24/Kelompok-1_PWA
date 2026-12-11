@@ -2,15 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Status pesanan sesuai PRD §5.
- *
- * Sewa : menunggu_verifikasi → dibooking → sedang_disewa → selesai
- * Beli : menunggu_verifikasi → dibayar → selesai
- * Cabang: ditolak, kedaluwarsa, dibatalkan (oleh admin)
- *
- * Kolom `orders.status` tetap string; gunakan ->value saat menulis/query.
- */
 enum OrderStatus: string
 {
     case MenungguVerifikasi = 'menunggu_verifikasi';

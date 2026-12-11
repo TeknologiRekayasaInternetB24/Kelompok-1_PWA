@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
-/** Halaman publik: beranda, katalog, detail barang & paket (PRD FR-02, FR-03). */
+
 class CatalogController extends Controller
 {
     public function __construct(private StockService $stock) {}

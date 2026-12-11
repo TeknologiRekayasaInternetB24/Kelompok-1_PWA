@@ -237,6 +237,7 @@ Akibatnya:
 | Proses | Kapan | Apa yang terjadi |
 |---|---|---|
 | `orders:expire` | Setiap 5 menit (scheduler) | Pesanan yang masih Menunggu Verifikasi melewati `expires_at` menjadi **Kedaluwarsa** dan stoknya dilepas. Batas waktunya diatur di pengaturan `expire_hours` (default 6 jam). |
+| Mulai sewa | Saat kasir menandai KTP cocok atau mencatat pelunasan | Sewa Dibooking yang KTP-nya terverifikasi dan sudah lunas langsung menjadi **Sedang Disewa**. Logika: `OrderWorkflow::startRentalIfReady()`. Rincian di [kelola-pesanan.md](fitur/kelola-pesanan.md#cara-kerja-sewa-otomatis-jadi-sedang-disewa). |
 | Hapus KTP | Saat pesanan mencapai status akhir | File KTP dihapus dari disk |
 | Catat kunjungan | Setiap halaman dibuka | Satu baris per pengunjung per hari di `site_visits` untuk grafik dasbor |
 
