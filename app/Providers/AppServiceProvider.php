@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,6 +36,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
+
         // Barang, paket, kategori, banner: satu aturan (hapus lewat persetujuan owner)
         foreach ([\App\Models\Item::class, \App\Models\Bundle::class, \App\Models\Category::class, \App\Models\Promotion::class] as $model) {
             Gate::policy($model, \App\Policies\InventoryPolicy::class);
