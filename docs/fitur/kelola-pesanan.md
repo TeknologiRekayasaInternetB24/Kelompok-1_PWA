@@ -97,6 +97,69 @@ Selain tab sumber dan filter status serta jenis, ada tiga filter cepat yang juga
 - **Siap diambil**
 - **Harus kembali hari ini / terlambat**
 
+## Cara kerja: sewa otomatis jadi Sedang Disewa
+
+Barang sewa boleh keluar kalau dua syarat terpenuhi: **KTP sudah dicek cocok** dan **pesanan sudah lunas** (PRD §14 no.4). Kasir tidak perlu menekan tombol apa pun untuk memindahkan status. Begitu syarat terakhir terpenuhi, sistem langsung memindahkan pesanan dari **Dibooking** ke **Sedang Disewa**.
+
+### Di mana logikanya
+
+Semuanya ada di `app/Services/OrderWorkflow.php`:
+
+| Method | Peran |
+|---|---|
+| `startRentalIfReady()` (private) | Inti logikanya. Memeriksa empat syarat, lalu memanggil `transition()` ke Sedang Disewa. Kalau ada syarat yang belum terpenuhi, method ini tidak melakukan apa-apa (bukan error). |
+| `verifyKtp()` | Dipanggil tombol **Cek KTP → Cocok**. Menandai KTP Terverifikasi, lalu memanggil `startRentalIfReady()`. |
+| `recordSettlement()` | Dipanggil tombol **Catat Pelunasan**. Mencatat pembayaran sisa, lalu memanggil `startRentalIfReady()`. |
+| `handover()` | Jalur manual lama (tombol **Serah Terima**). Syaratnya sama, tapi kalau syarat belum lengkap method ini melempar error. Hanya dipakai untuk pesanan lama yang tertinggal di Dibooking. |
+| `transition()` | Satu-satunya tempat status pesanan diubah: mengunci baris, mengecek aturan di `OrderStatus::canTransitionTo()`, menulis status, dan mencatat log `order.status_changed`. |
+
+Sisa bayar dihitung oleh `Order::getRemainingPaymentAttribute()` di `app/Models/Order.php`, yaitu `total` dikurangi pembayaran yang sudah terverifikasi (tanpa denda).
+
+### Syarat yang dicek `startRentalIfReady()`
+
+1. `type` pesanan adalah `rental` (pembelian tidak lewat jalur ini).
+2. Status sekarang **Dibooking**.
+3. KTP pesanan berstatus **Terverifikasi**.
+4. `remaining_payment` sama dengan 0.
+
+### Alurnya
+
+Urutan Cek KTP dan Catat Pelunasan boleh terbalik. Status berpindah di langkah yang melengkapi syarat terakhir:
+
+```
+Lunas di depan (bayar penuh / walk-in bayar penuh)
+  Cek KTP → Cocok ──► verifyKtp() ──► startRentalIfReady() ──► Sedang Disewa
+
+Bayar DP, KTP dicek dulu
+  Cek KTP → Cocok ──► verifyKtp() ──► startRentalIfReady() ──► (belum lunas, tetap Dibooking)
+  Catat Pelunasan ──► recordSettlement() ──► startRentalIfReady() ──► Sedang Disewa
+
+Bayar DP, pelunasan dulu
+  Catat Pelunasan ──► recordSettlement() ──► startRentalIfReady() ──► (KTP belum cocok, tetap Dibooking)
+  Cek KTP → Cocok ──► verifyKtp() ──► startRentalIfReady() ──► Sedang Disewa
+
+KTP tidak cocok
+  Cek KTP → Tidak cocok ──► rejectKtp() ──► tetap Dibooking, pelanggan unggah ulang
+```
+
+### Hal yang dijaga
+
+- **Satu transaksi database.** Pencatatan KTP atau pelunasan dan perpindahan status ada di dalam `DB::transaction` yang sama. Kalau perpindahan status gagal, catatan KTP atau pelunasannya ikut dibatalkan, sehingga data tidak setengah jadi.
+- **Tidak bisa dobel.** `transition()` membaca ulang status dari database dan hanya mengubahnya kalau status di database masih Dibooking. Kalau dua kasir menekan tombol bersamaan, yang kedua mendapat pesan "Status pesanan baru saja diubah orang lain".
+- **Relasi dimuat ulang.** `recordSettlement()` memanggil `unsetRelation('payments')` sebelum cek syarat, supaya sisa bayar dihitung dari pembayaran yang baru saja dicatat.
+- **Pesan ke kasir.** `checkKtpAction()` dan `settlementAction()` di `app/Filament/Resources/OrderResource.php` membaca status setelah aksi. Kalau sudah Sedang Disewa, kasir mendapat pesan "barang boleh diserahkan". Kalau belum, pesannya menyebut syarat yang masih kurang (sisa bayar atau cek KTP).
+- **Tombol Serah Terima disembunyikan** kecuali pesanan Dibooking yang KTP-nya cocok dan sudah lunas. Kondisi itu hanya terjadi pada pesanan yang dibuat sebelum fitur ini ada.
+
+### Test
+
+| Test | Yang dibuktikan |
+|---|---|
+| `OrderFlowTest::test_full_rental_flow_from_booking_to_return` | DP: KTP cocok tapi belum lunas tetap Dibooking. Setelah pelunasan, otomatis Sedang Disewa. |
+| `OrderFlowTest::test_lost_item_reduces_stock_and_holds_ktp_and_late_fine_is_automatic` | Bayar penuh: KTP cocok langsung Sedang Disewa |
+| `OrderFlowTest::test_rejected_ktp_keeps_order_booked` | KTP ditolak, pesanan tetap Dibooking |
+| `WalkinFlowTest::test_customer_uploads_ktp_from_qr_link_without_logging_in` | Walk-in lunas: KTP dari QR dicek cocok, langsung Sedang Disewa |
+| `WalkinFlowTest::test_walkin_dp_must_be_settled_before_handover` | Walk-in DP: belum boleh keluar sebelum lunas |
+
 ## Letak kode
 
 | Bagian | File |
