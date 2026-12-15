@@ -45,6 +45,9 @@
                 <label class="block text-xs font-bold uppercase tracking-wider text-[var(--text)]">
                     Password <span class="text-red-500">*</span>
                 </label>
+                <a href="{{ route('password.forgot') }}" class="text-xs font-bold text-[var(--primary)] hover:underline">
+                    Lupa Sandi?
+                </a>
             </div>
             <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
