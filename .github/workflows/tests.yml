@@ -1,0 +1,60 @@
+name: Tests & Backup Verification
+
+on:
+  push:
+    branches:
+      - development
+      - production
+      - v2
+      - main
+  pull_request:
+    branches:
+      - development
+      - production
+
+jobs:
+  laravel-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, zip, pdo_sqlite, bcmath, exif
+          coverage: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Install NPM dependencies and build assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          sed -i 's/^SEED_DEFAULT_PASSWORD=$/SEED_DEFAULT_PASSWORD=CiTest-Pass-12345!/' .env
+          php artisan key:generate
+
+      - name: Run PHPUnit test suite
+        run: php artisan test
+
+      - name: Smoke test SQLite backup and restore
+        run: |
+          touch database/database.sqlite
+          php artisan migrate --seed --force
+          php artisan db:backup
+          php artisan db:restore --force
+          rm -f database/database.sqlite
+          rm -rf storage/app/private/backups/*
