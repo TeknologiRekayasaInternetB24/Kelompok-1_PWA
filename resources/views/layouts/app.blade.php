@@ -22,6 +22,8 @@
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon-32.png') }}" sizes="32x32">
     <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#16a34a">
     
     <!-- Script pencegah flash warna tema & cookie consent -->
     <script>
@@ -291,7 +293,7 @@
 
             <div class="mt-8 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--text-muted)]">
                 <p>© {{ date('Y') }} Adzra Camping Equipment. Seluruh hak cipta dilindungi.</p>
-                            </div>
+            </div>
         </div>
     </footer>
 
@@ -379,5 +381,13 @@
     </script>
 
     @livewireScripts
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
+    </script>
 </body>
 </html>

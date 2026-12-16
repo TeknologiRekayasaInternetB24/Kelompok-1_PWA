@@ -1,0 +1,25 @@
+{
+    "name": "Adzra Camping - Sewa & Beli Alat Camping",
+    "short_name": "Adzra Camping",
+    "description": "Sewa dan beli alat camping di Pacet, Mojokerto: tenda, sleeping bag, kompor, dan paket keluarga.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffffff",
+    "theme_color": "#16a34a",
+    "icons": [
+        {
+            "src": "/images/brand/logo-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/images/brand/logo-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
