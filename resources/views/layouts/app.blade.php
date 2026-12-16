@@ -22,6 +22,8 @@
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon-32.png') }}" sizes="32x32">
     <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <meta name="theme-color" content="#16a34a">
     
     <!-- Script pencegah flash warna tema & cookie consent -->
     <script>
@@ -141,6 +143,10 @@
                                     <span>Dashboard Saya</span>
                                 </a>
                                 @endif
+                                <a href="{{ route('password.change') }}" class="flex items-center gap-2 px-4 py-2 text-[var(--text)] hover:bg-[var(--surface-muted)]">
+                                    <svg class="w-4 h-4 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                                    <span>Ganti Password</span>
+                                </a>
                                 <a href="{{ route('panduan') }}" class="flex items-center gap-2 px-4 py-2 text-[var(--text)] hover:bg-[var(--surface-muted)]">
                                     <svg class="w-4 h-4 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                     <span>Panduan &amp; Aturan</span>
@@ -287,7 +293,7 @@
 
             <div class="mt-8 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--text-muted)]">
                 <p>© {{ date('Y') }} Adzra Camping Equipment. Seluruh hak cipta dilindungi.</p>
-                            </div>
+            </div>
         </div>
     </footer>
 
@@ -375,5 +381,13 @@
     </script>
 
     @livewireScripts
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
+    </script>
 </body>
 </html>

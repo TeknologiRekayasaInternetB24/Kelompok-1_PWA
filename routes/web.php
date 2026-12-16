@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\ChangePasswordController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CartController;
@@ -53,10 +55,22 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1')->name('login.post');
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:5,1')->name('register.post');
+
+    Route::controller(ForgotPasswordController::class)->group(function () {
+        Route::get('/lupa-sandi', 'showForgotForm')->name('password.forgot');
+        Route::post('/lupa-sandi', 'sendEmailCode')->middleware('throttle:5,1')->name('password.forgot.send');
+        Route::get('/lupa-sandi/verifikasi', 'showVerifyForm')->name('password.verify');
+        Route::post('/lupa-sandi/verifikasi', 'verifyCode')->middleware('throttle:10,1')->name('password.verify.post');
+        Route::post('/lupa-sandi/kirim-wa', 'sendWhatsappCode')->middleware('throttle:5,1')->name('password.forgot.whatsapp');
+        Route::get('/lupa-sandi/sandi-baru', 'showResetForm')->name('password.reset.form');
+        Route::post('/lupa-sandi/sandi-baru', 'resetPassword')->middleware('throttle:5,1')->name('password.reset.save');
+    });
 });
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::get('/akun/ganti-sandi', [ChangePasswordController::class, 'show'])->name('password.change');
+    Route::post('/akun/ganti-sandi', [ChangePasswordController::class, 'update'])->middleware('throttle:5,1')->name('password.change.update');
 
     // Belanja hanya untuk pelanggan: akun staf (owner/admin) tidak memakai keranjang & checkout
     Route::middleware('permission:belanja')->group(function () {
